@@ -15,7 +15,7 @@ export function Activity({ rows }: { rows: D.Trade[] }) {
       {rows.map((t) => (
         <div className="activity-row" key={t.id}>
           <b>
-            {t.side} {t.coin}
+            {t.side} {D.name(t.coin)}
           </b>
           <span>
             {D.count(t.shares)} @ {D.cents(t.price)}
@@ -31,7 +31,7 @@ export function Page({ d, name, children }: { d: D.Demo; name: string; children:
     <main className="wrap page">
       <div className="breadcrumb">
         <button className="back" onClick={() => d.go("Market")}>
-          <i className="chev left" /> {D.title}
+          <i className="chev left" /> {D.market.title}
         </button>
       </div>
       <h1>{name}</h1>

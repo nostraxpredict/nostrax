@@ -1,8 +1,9 @@
 import { useState } from "react";
 import * as D from "./data";
 export function Chart({ r }: { r: D.View }) {
-  const [odds, mode] = useState(false),
+  const [chosen, mode] = useState(false),
     [point, hover] = useState<D.Point>();
+  const odds = chosen || D.isEvent(); // sports and politics have no price, only odds
   return (
     <>
       <div className="plot">
@@ -20,7 +21,7 @@ export function Chart({ r }: { r: D.View }) {
           <svg
             className="chart"
             role="img"
-            aria-label="BTC and SOL return since the start of the round"
+            aria-label={D.market.title + ": change since the start of the round"}
             viewBox={D.chartBox}
             preserveAspectRatio="none"
             onPointerLeave={() => hover(undefined)}
@@ -52,7 +53,7 @@ export function Chart({ r }: { r: D.View }) {
                 {D.axisTime(r, i)}
               </text>
             ))}
-            {D.coins.map((c) => {
+            {D.lines(odds).map((c) => {
               const last = point ?? r.chart.at(-D.unit)!;
               return (
                 <g key={c}>
@@ -77,7 +78,7 @@ export function Chart({ r }: { r: D.View }) {
           </svg>
         )}
         {odds && r.chart.length > 0 && D.noOdds(r) && (
-          <div className="chart-note">No odds: nobody traded this round</div>
+          <div className="chart-note">{D.isEvent() ? "No odds yet" : "No odds: nobody traded this round"}</div>
         )}
         {!odds && r.chart.length > 0 && (
           <div className="chart-note final-note">{r.closed ? D.resultNote : D.estimateNote}</div>
@@ -85,28 +86,27 @@ export function Chart({ r }: { r: D.View }) {
         {point && r.chart.length > 0 && (
           <output id="tip">
             {D.time(point.time)} ·{" "}
-            {D.coins.map((c) => c + " " + D.legend(point, c, odds)).join(" · ")}
+            {D.lines(odds).map((c) => (D.updown() && !odds ? D.pair()[0] : D.name(c)) + " " + D.legend(point, c, odds)).join(" · ")}
           </output>
         )}
       </div>
       <div className="chart-caption">
-        <span>
-          <i className="legend gold-line" /> BTC
-        </span>
-        <span>
-          <i className="legend white-line" /> SOL
-        </span>
+        {D.lines(odds).map((c) => (
+          <span key={c}>
+            <i className={"legend " + (c === "YES" ? "gold-line" : "white-line")} /> {D.updown() && !odds ? D.pair()[0] : D.name(c)}
+          </span>
+        ))}
         <span className="muted feed-label">
-          10 exchanges · {D.live.delayed ? "Delayed" : "Live"}
+          {D.isEvent() ? "Odds from the order book" : "10 exchanges · " + (D.live.delayed ? "Delayed" : "Live")}
         </span>
-        <div className="chart-modes">
+        {!D.isEvent() && <div className="chart-modes">
           <button className={!odds ? "active" : ""} onClick={() => mode(false)}>
             Price
           </button>
           <button className={odds ? "active" : ""} onClick={() => mode(true)}>
             Odds
           </button>
-        </div>
+        </div>}
       </div>
     </>
   );

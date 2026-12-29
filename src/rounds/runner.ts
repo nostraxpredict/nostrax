@@ -3,7 +3,7 @@
 // refuses a second result and never pays twice.
 import { checkProof, type Asset, type Proof } from '../oracle/proof.js'; import { roundId } from '../oracle/series.js';
 /** What a round is about: one coin (up/down) or a battle of two. */
-export type Subject = Asset | 'BTC-SOL';
+export type Subject = Asset | (string & {});
 /** The part of a proof the runner needs. */
 export interface ProofLike { verdict: { status: 'CONFIRMED' | 'CLOSE' | 'TIE' | 'HOLD'; outcome: string | null; reasons: string[] } }
 export interface RunnerSeries { series: number; asset: Subject; lengthS: number; keepDays: number; firstStartS: number; /** v6.8: reused storage slots (0 or absent = none) */ slots?: number }
@@ -13,7 +13,7 @@ export interface RunnerDeps<P extends ProofLike = Proof> {
   now(): number; readRounds(ids: string[]): Promise<Map<string, RoundView>>;
   resolve(results: { id: string; payoutYes: number }[]): Promise<void>; payOut(id: string, users: string[]): Promise<void>; holders(id: string): Promise<string[]>;
   prove(asset: Asset, startS: number, endS: number): Promise<P>; loadProof(id: string): Promise<P | null>; /** must be durable before it returns */ saveProof(id: string, p: P): Promise<void>;
-  /** how to check a proof against its round and read the result from it; absent = up/down rounds (src/oracle/proof.ts) */ judge?: { problems(p: P, r: { startS: number; endS: number }): string[]; payoutYes(p: P): number };
+  /** how to check a proof against its round and read the result from it; absent = up/down rounds (src/oracle/proof.ts) */ judge?: { problems(p: P, r: { id: string; startS: number; endS: number }): string[]; payoutYes(p: P): number };
   /** up/down round on HOLD: ask the owner and read the answer; never used when the proof gives a result */ askOwner?(r: { id: string; asset: Asset; startS: number; endS: number }, reason: string, waiting: bigint): Promise<void>; ownerDecision?(id: string): Promise<number | null>;
   alarm(kind: AlarmKind, r: { id: string; asset: Asset; startS: number; endS: number }, detail: string): void; event?(kind: 'RESOLVED' | 'PAID', r: { id: string; asset: Asset; startS: number; endS: number }, secondsAfterEnd: number): void;
 }

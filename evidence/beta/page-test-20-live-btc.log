@@ -1,0 +1,47 @@
+Booting VM for replica 1
+ok   prices, leader and order book are shown
+ok   texts of the test version and rule
+ok   the shown price agrees with up or down BTC change -0.242% $48,720.95 estimate Price to beat $48,838.90 5-minute average Time remaining 02:24 Currently down
+ok   the running round is marked as an estimate
+ok   no leftovers of the design preview
+ok   chart is drawn
+ok   a finished round shows winner and proof
+ok   no false message while the chart loads
+ok   the finished chart says that the prices are final
+ok   the real Privy login window opens
+     Privy shows: "Log in or sign up\nSubmit\nGoogle Log in or sign up\nSubmit\nGoogle" | page:  Logging in…
+ok   a username is already filled in LivelyStallion
+ok   another one can be asked for
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 28 s
+ok   1,000 test dollars
+ok   1-Tap $25 buys Bought 75.18 Up shares
+ok   selling before the end works Sold 30 Up shares
+ok   Max fills in all shares 45.18 of 45.18
+ok   and sells them all Sold 45.18 Up shares
+ok   buying again works
+ok   all markets are listed 3
+ok   another market opens with its own address and prices
+ok   shares of the first market are not offered there
+ok   back returns to the first market
+ok   the username can be changed
+ok   back leads to the market
+ok   limit order is placed
+ok   portfolio is a page with its own address
+ok   portfolio: totals and profit chart
+ok   portfolio: position with average price and value
+ok   search filters
+ok   and can be cancelled
+ok   activity lists the trades with their Stellar link
+ok   leaderboard opens
+ok   leaderboard is a page with its own address
+ok   a page can be opened directly, still logged in
+ok   the back button works
+ok   phone: nothing sticks out sideways width 390
+ok   phone: 1-Tap $5 buys
+ok   phone: portfolio fits
+ok   the result of the round appears by itself BTC Up or Down, 7:35 AM round: Up. Your result: +$49.64
+ok   the finished round is in the portfolio
+ok   no errors inside the page
+PAGE TEST END: 44 ok, 0 failed

@@ -1036,7 +1036,7 @@ img[src="/XLM.png"] {
   color: white;
   flex-shrink: 0;
 }
-.history-chip.btc {
+.history-chip.yes {
   background: var(--gold);
   color: black;
 }
@@ -2059,4 +2059,36 @@ tr.own td {
     width: 18px;
     height: 18px;
   }
+}
+.markets {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  min-width: 0;
+  scrollbar-width: none;
+}
+.markets button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: none;
+  color: #c8c8c8;
+  font-size: 13px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.markets button.active {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.markets img {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.markets img + img {
+  margin-left: -10px;
 }

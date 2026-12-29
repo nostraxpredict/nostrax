@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react";
 import * as D from "./data";
 import { Chart } from "./Chart";
 import { Activity, Feedback, Leaderboard } from "./Pages";
@@ -14,9 +14,12 @@ const testLogin = (globalThis as { __nostraxTestLogin?: (set: typeof setAuth) =>
 function Pair() {
   return (
     <div className="pair">
-      <img src="/BTC.png" alt="Bitcoin" />
-      <span className="vs">VS</span>
-      <img src="/SOL.png" alt="Solana" />
+      {D.icons().map((x, i) => (
+        <Fragment key={x}>
+          {i > 0 && <span className="vs">VS</span>}
+          <img src={x} alt="" />
+        </Fragment>
+      ))}
     </div>
   );
 }
@@ -26,7 +29,7 @@ function Details({ r, coin }: { r: D.View; coin: D.Coin }) {
     <section className="details">
       <details open>
         <summary>
-          <b>Order book · {coin}</b>
+          <b>Order book · {D.name(coin)}</b>
           <span>{D.money(r.volume)} Vol.</span>
         </summary>
         <div id="bookBody">
@@ -70,10 +73,10 @@ function Details({ r, coin }: { r: D.View; coin: D.Coin }) {
           ))}
         </div>
         <div id="detailsBody">
-          <p>{D.rules}</p>
+          <p>{D.market.rule}</p>
           {tab !== "Rules" && (
             <p>
-              {D.disclaimer} {D.closingMessage}
+              {D.disclaimer} {D.isEvent() ? D.eventNote : D.closingMessage}
             </p>
           )}
         </div>
@@ -84,7 +87,7 @@ function Details({ r, coin }: { r: D.View; coin: D.Coin }) {
         </div>
         <div id="activityBody">
           {r.upcoming || r.closed ? (
-            "Shown for the running round"
+            D.isEvent() ? "This market is finished" : "Shown for the running round"
           ) : (
             <Activity rows={D.trades} />
           )}
@@ -122,6 +125,10 @@ function App() {
     else dialog.current?.close();
   }, [d.screen]);
   useEffect(() => {
+    change(null);
+    pick(D.initialCoin);
+  }, [D.market.key]);
+  useEffect(() => {
     if (D.current.start === round) change(null);
   }, [D.current.start, round]);
   useEffect(() => {
@@ -140,12 +147,15 @@ function App() {
     setMode(s === "Buy" ? D.tap : D.defaultMode);
     d.clear();
   }
-  function sell(c: D.Coin) {
-    d.go("Market");
-    choose(D.current);
-    switchSide("Sell");
-    pick(c);
-    setAmount(d.profile.positions[c]);
+  function sell(q: { market: string; coin: D.Coin; start: number; shares: number }) {
+    d.go("Market", q.market);
+    setTimeout(() => {
+      // after the market has changed, which resets the ticket
+      change(q.start === D.current.start ? null : q.start);
+      switchSide("Sell");
+      pick(q.coin);
+      setAmount(q.shares);
+    });
     setTimeout(() => ticketRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   }
   return (
@@ -209,9 +219,20 @@ function App() {
       ) : (
       <main className="wrap">
         <div className="breadcrumb">
-          <span>Cryptocurrency</span>
-          <span className="muted">/</span>
-          <span>Genesis Market</span>
+          <nav className="markets" aria-label="Markets">
+            {D.menu().map((m) => (
+              <button
+                key={m.key}
+                className={m.key === D.market.key ? "active" : ""}
+                onClick={() => d.go("Market", m.key)}
+              >
+                {D.icons(m).map((x) => (
+                  <img key={x} src={x} alt="" />
+                ))}
+                {m.title}
+              </button>
+            ))}
+          </nav>
           <button className="demo-badge" onClick={() => d.go("Leaderboard")}>
             Leaderboard
           </button>
@@ -220,10 +241,10 @@ function App() {
           <Pair />
           <div className="event-text">
             <h1>
-              {D.title} <span className="duration">{D.duration}</span>
+              {D.market.title} {!D.isEvent() && <span className="duration">{D.duration}</span>}
             </h1>
             <p>
-              Will BTC outperform Solana? <span>{D.stamp(r)}</span>
+              {D.market.question} <span>{D.isEvent() ? "Trading until " + D.day(r.end) : D.stamp(r)}</span>
             </p>
           </div>
           <button
@@ -240,19 +261,50 @@ function App() {
         {D.maintenance && <p className="gold">{D.maintenance}</p>}
         <div className="layout">
           <section className="market-card">
+            {D.isEvent() ? (
+              <div className="coin-stats">
+                {D.coins.map((c) => (
+                  <div key={c}>
+                    <div className="coin-name">{D.name(c)}</div>
+                    <div className={"return " + (c === "YES" ? "gold" : "")}>
+                      {r.status !== "LIVE" || D.live[c].chance === null ? D.blank : Math.round(D.live[c].chance! * 100) + "%"}
+                    </div>
+                    <div className="relative-label">Chance</div>
+                  </div>
+                ))}
+                <div className="timer-stat">
+                  <div className="coin-name">{r.closed ? "Result" : "Trading ends"}</div>
+                  <div className="return gold">{r.winner ? D.won(r.winner) : D.day(r.end)}</div>
+                  <small>{r.status === "LIVE" ? "Open" : r.closed ? "Paid out" : "Waiting for the result"}</small>
+                </div>
+              </div>
+            ) : (
             <div className="coin-stats">
               {D.coins.map((c) => (
                 <div key={c}>
                   <div className="coin-name">
-                    <img src={"/" + c + ".png"} alt="" /> {c} return
+                    <img src={D.icon(c)} alt="" />{" "}
+                    {!D.updown() ? D.name(c) + " return" : c === "YES" ? D.pair()[0] + " change" : "Price to beat"}
                   </div>
-                  <div className={"return " + (c === "BTC" ? "gold" : "")}>
-                    {r.returns ? D.pct(r.returns[c]) : D.blank}
+                  <div className={"return " + (c === "YES" ? "gold" : "")}>
+                    {D.updown() && c === "NO"
+                      ? r.startPrice
+                        ? D.money(r.startPrice)
+                        : D.blank
+                      : r.returns
+                        ? D.pct(r.returns[c])
+                        : D.blank}
                   </div>
                   <div className="relative-label">
-                    {r.upcoming || r.closed || D.live[c].price === null
-                      ? D.blank
-                      : D.money(D.live[c].price)}
+                    {D.updown() && c === "NO"
+                      ? "5-minute average"
+                      : D.updown()
+                        ? r.startPrice && r.returns // the average that decides, not the price of one exchange
+                          ? D.money(r.startPrice * (1 + r.returns[c])) + (r.closed ? "" : " estimate")
+                          : D.blank
+                        : r.upcoming || r.closed || D.live[c].price === null
+                          ? D.blank
+                          : D.money(D.live[c].price)}
                   </div>
                 </div>
               ))}
@@ -266,7 +318,7 @@ function App() {
                 </div>
                 <div className="return gold">
                   {r.closed
-                    ? (r.winner ?? "…")
+                    ? (!r.winner ? "…" : r.winner === "TIE" ? "Tie" : D.name(r.winner))
                     : r.upcoming
                       ? D.time(r.start)
                       : clock.clock}
@@ -280,7 +332,9 @@ function App() {
                 </small>
               </div>
             </div>
-            <Chart key={r.start} r={r} />
+            )}
+            <Chart key={D.market.key + r.start} r={r} />
+            {!D.isEvent() && (
             <div className="round-nav">
               <div className="round-history">
                 <button
@@ -297,7 +351,7 @@ function App() {
                       className={"history-chip " + q.winner?.toLowerCase()}
                       onClick={() => choose(q)}
                     >
-                      {q.winner}
+                      {!q.winner ? "" : q.winner === "TIE" ? "TIE" : D.updown() ? (q.winner === "YES" ? "↑" : "↓") : D.name(q.winner)}
                     </button>
                   ))}
                 </div>
@@ -323,14 +377,15 @@ function App() {
                 More <i className="chev" />
               </button>
             </div>
+            )}
             <div className="market-status">
               <div>
                 <span>Trading volume</span>
                 <strong>{D.money(r.volume)}</strong>
               </div>
               <div>
-                <span>Round duration</span>
-                <strong>{D.lengthLabel}</strong>
+                <span>{D.isEvent() ? "Result from" : "Round duration"}</span>
+                <strong>{D.isEvent() ? "Predict.fun" : D.lengthLabel}</strong>
               </div>
               <div>
                 <span>Trading fee</span>
@@ -341,30 +396,34 @@ function App() {
           <aside ref={ticketRef} className="trade-card">
             <div className="ticket-market">
               <div className="pair mini-pair">
-                {D.coins.map((c) => (
-                  <img key={c} src={"/" + c + ".png"} alt="" />
+                {D.icons().map((x) => (
+                  <img key={x} src={x} alt="" />
                 ))}
               </div>
               <div>
                 <strong>
-                  {D.title} · {D.duration}
+                  {D.market.title}{D.isEvent() ? "" : " · " + D.duration}
                 </strong>
-                <small>{D.stamp(r)}</small>
+                <small>{D.isEvent() ? "Until " + D.day(r.end) : D.stamp(r)}</small>
               </div>
             </div>
             {r.closed ? (
               <div className="result">
-                <h3>Round finished</h3>
+                <h3>{D.isEvent() ? "Market finished" : "Round finished"}</h3>
                 <h2 className="gold">
                   {!r.winner
                     ? "Checking the result…"
                     : r.winner === "TIE"
                       ? "Tie"
-                      : r.winner + " wins"}
+                      : D.isEvent()
+                        ? D.won(r.winner)
+                        : D.updown()
+                        ? D.name(r.winner) + " is right"
+                        : D.name(r.winner) + " wins"}
                 </h2>
-                {D.coins.map((c) => (
+                {!D.isEvent() && D.lines(false).map((c) => (
                   <p key={c}>
-                    {c} {r.returns ? D.pct(r.returns[c]) : D.blank}
+                    {D.updown() ? D.pair()[0] : D.name(c)} {r.returns ? D.pct(r.returns[c]) : D.blank}
                   </p>
                 ))}
                 {d.signed && r.profit !== null && (
@@ -377,7 +436,7 @@ function App() {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      View oracle prices
+                      {D.isEvent() ? "View the saved result" : "View oracle prices"}
                     </a>
                   </p>
                 )}
@@ -388,12 +447,11 @@ function App() {
                     </a>
                   </p>
                 )}
-                <button
-                  className="trade-button"
-                  onClick={() => choose(D.current)}
-                >
-                  Current round
-                </button>
+                {!D.isEvent() && (
+                  <button className="trade-button" onClick={() => choose(D.current)}>
+                    Current round
+                  </button>
+                )}
               </div>
             ) : (
               <>
@@ -438,7 +496,7 @@ function App() {
                           d.clear();
                         }}
                       >
-                        <span>{c} wins</span>
+                        <span>{D.outcome(c)}</span>
                         <strong>
                           {price && !r.upcoming ? D.cents(price) : D.blank}
                         </strong>
@@ -586,7 +644,7 @@ function App() {
                       disabled={disabled || !!t.error}
                       onClick={() => d.submit(t)}
                     >
-                      {manual ? "Place limit order" : side + " " + coin}
+                      {manual ? "Place limit order" : side + " " + D.name(coin)}
                     </button>
                   </div>
                 )}
@@ -650,8 +708,8 @@ function App() {
         </div>
         {d.screen === "How it works" && (
           <>
-            <p>{D.rules}</p>
-            <p>{D.closingMessage}</p>
+            <p>{D.market.rule}</p>
+            <p>{D.isEvent() ? D.eventNote : D.closingMessage}</p>
             <p>{D.disclaimer}</p>
           </>
         )}
@@ -674,7 +732,7 @@ function App() {
               key={q.start}
               onClick={() => choose(q)}
             >
-              {D.stamp(q)} · {q.winner || D.statusOf(q)}
+              {D.stamp(q)} · {q.winner ? D.won(q.winner) : D.statusOf(q)}
             </button>
           ))}
         {d.screen === "Username" && (

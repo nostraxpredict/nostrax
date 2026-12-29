@@ -1,0 +1,7 @@
+Booting VM for replica 1
+PASS the first trade opens the game on the contract {"tx":"4774305be823e006210b26cf578a80b35fabfa22b99593c19ca3c0334042a4aa"}
+PASS our result key cannot decide a crypto round {"round":"2026-12-29T07:15:00.000Z","trade":"861d1fcc619835be25fe40cc250fa1a71c732fdd1c89c8291e463314ccd34d7c","answer":"HostError: Error(Contract, #38)"}
+PASS no result before the end of the game {}
+PASS a stranger cannot decide the game {"answer":"resolve_rounds failed on-chain"}
+PASS the result was checked, recorded and paid by the server alone {"ev":["RESOLVED 37 s after the end","PAID 44 s after the end"],"payoutYes":0,"first":"ORL","alarms":[]}
+PASS a recorded result cannot be changed {"answer":"accepted, no effect"}

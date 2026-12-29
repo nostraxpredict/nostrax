@@ -77,14 +77,14 @@ function ProfitChart({ stats, period }: { stats: D.Stats; period: D.Range }) {
     </>
   );
 }
-function Market({ coin, start, note }: { coin: D.Coin; start: number; note: string }) {
+function Market({ market, coin, start, note }: { market: string; coin: D.Coin; start: number; note: string }) {
   return (
     <td className="market-cell">
-      <img src={`/${coin}.png`} alt="" />
+      <img src={D.icon(coin, market)} alt="" />
       <span>
-        <b>{coin} wins</b>
+        <b>{D.outcome(coin, market)}</b>
         <small>
-          {D.title} · {D.when(start)} · {note}
+          {D.titleOf(market)} · {D.when(start)} · {note}
         </small>
       </span>
     </td>
@@ -107,7 +107,7 @@ function Table({ heads, empty, children }: { heads: string[]; empty: string; chi
     </div>
   );
 }
-export function Portfolio({ d, sell, rename }: { d: D.Demo; sell: (c: D.Coin) => void; rename: () => void }) {
+export function Portfolio({ d, sell, rename }: { d: D.Demo; sell: (q: { market: string; coin: D.Coin; start: number; shares: number }) => void; rename: () => void }) {
   const p = d.profile,
     s = p.stats;
   const [range, setRange] = useState<D.Range>("1D"),
@@ -119,7 +119,7 @@ export function Portfolio({ d, sell, rename }: { d: D.Demo; sell: (c: D.Coin) =>
   const finished = p.results.length;
   useEffect(() => {
     if (d.signed) void D.loadStats(range).catch(() => {});
-  }, [d.signed, range, finished && p.results[0]!.start, p.history[0]?.id]);
+  }, [d.signed, range, finished && p.results[0]!.id, p.history[0]?.id]);
   if (!d.signed)
     return (
       <Page d={d} name="Portfolio">
@@ -137,17 +137,18 @@ export function Portfolio({ d, sell, rename }: { d: D.Demo; sell: (c: D.Coin) =>
         </section>
       </Page>
     );
-  // every row belongs to "BTC vs SOL": that title only counts when it is typed as such
-  const match = (text: string) => {
+  // "sol wins" must not find every row of "BTC vs SOL", nor "down" every row of "BTC Up or Down": such a title only counts when it is typed as such
+  const match = (market: string, text: string) => {
+    const title = D.titleOf(market).toLowerCase();
     const wanted = words.trim().toLowerCase(),
-      row = text.toLowerCase();
-    return D.title.toLowerCase().includes(wanted) && /\svs?$|\svs\s/.test(wanted) ? true : wanted.split(/\s+/).every((x) => row.includes(x));
+      row = text.toLowerCase() + (title.includes(" vs ") ? "" : " " + title.replace(" up or down", ""));
+    return title.includes(wanted) && /\svs?$|\svs\s|\sor?$|\sor\s/.test(wanted) ? true : wanted.split(/\s+/).every((x) => row.includes(x));
   };
   const open = D.openPositions()
-    .filter((q) => match(`${q.coin} wins ${D.when(q.start)}`))
+    .filter((q) => match(q.market, `${D.outcome(q.coin, q.market)} ${D.when(q.start)}`))
     .sort((a, b) => (sort === "Value" ? (b.value ?? 0) - (a.value ?? 0) : b.start - a.start));
   const done = p.results
-    .filter((q) => match(`${q.coins.map((c) => c.coin + " wins").join(" ")} ${D.when(q.start)}`))
+    .filter((q) => match(q.market, `${q.coins.map((c) => D.outcome(c.coin, q.market)).join(" ")} ${D.when(q.start)}`))
     .sort((a, b) => (sort === "Value" ? b.profit - a.profit : b.start - a.start));
   const value = D.openPositions().reduce((a, q) => a + (q.value ?? 0), 0);
   return (
@@ -276,14 +277,15 @@ export function Portfolio({ d, sell, rename }: { d: D.Demo; sell: (c: D.Coin) =>
           {closed ? (
             <Table heads={["Market", "Avg", "Result", "Profit"]} empty="No positions found">
               {done.map((q) => (
-                <tr key={q.start}>
+                <tr key={q.id}>
                   <Market
-                    coin={q.coins[0]?.coin ?? "BTC"}
+                    market={q.market}
+                    coin={q.coins[0]?.coin ?? "YES"}
                     start={q.start}
-                    note={q.coins.map((c) => `${D.count(c.shares)} ${c.coin} bought`).join(", ")}
+                    note={q.coins.map((c) => `${D.count(c.shares)} ${D.name(c.coin, q.market)} bought`).join(", ")}
                   />
                   <td>{q.coins.map((c) => (c.avg === null ? D.blank : D.cents(c.avg))).join(" / ") || D.blank}</td>
-                  <td>{q.winner === "TIE" ? "Tie" : q.winner + " won"}</td>
+                  <td>{D.won(q.winner, q.market)}</td>
                   <td className={q.profit > 0 ? "gold" : ""}>
                     <b>{signed(q.profit)}</b>
                   </td>
@@ -294,15 +296,15 @@ export function Portfolio({ d, sell, rename }: { d: D.Demo; sell: (c: D.Coin) =>
             <Table heads={["Market", "Avg", "Current", "Value", ""]} empty="No positions found">
               {open.map((q) => (
                 <tr key={q.id}>
-                  <Market coin={q.coin} start={q.start} note={D.count(q.shares) + " shares"} />
+                  <Market market={q.market} coin={q.coin} start={q.start} note={D.count(q.shares) + " shares"} />
                   <td>{q.avg === null ? D.blank : D.cents(q.avg)}</td>
                   <td>{q.price === null ? D.blank : D.cents(q.price)}</td>
                   <td>
-                    <b>{q.value === null ? "Waiting for result" : D.money(q.value)}</b>
+                    <b>{q.value !== null ? D.money(q.value) : q.running ? D.blank : "Waiting for result"}</b>
                   </td>
                   <td>
                     {q.running && (
-                      <button className="another" disabled={!!d.pending} onClick={() => sell(q.coin)}>
+                      <button className="another" disabled={!!d.pending} onClick={() => sell(q)}>
                         Sell
                       </button>
                     )}
@@ -317,7 +319,7 @@ export function Portfolio({ d, sell, rename }: { d: D.Demo; sell: (c: D.Coin) =>
         <Table heads={["Market", "Side", "Price", "Total", ""]} empty="No open orders">
           {d.orders.map((o) => (
             <tr key={o.id}>
-              <Market coin={o.coin} start={D.current.start} note={D.count(o.shares) + " shares"} />
+              <Market market={o.market} coin={o.coin} start={o.start} note={D.count(o.shares) + " shares"} />
               <td>{o.side}</td>
               <td>{D.cents(o.price)}</td>
               <td>
@@ -336,7 +338,7 @@ export function Portfolio({ d, sell, rename }: { d: D.Demo; sell: (c: D.Coin) =>
         <Table heads={["Market", "Side", "Price", "Total", "Stellar"]} empty="No trades yet">
           {p.history.map((t) => (
             <tr key={t.id}>
-              <Market coin={t.coin} start={t.start} note={`${D.count(t.shares)} shares · ${D.ago(t.at)}`} />
+              <Market market={t.market} coin={t.coin} start={t.start} note={`${D.count(t.shares)} shares · ${D.ago(t.at)}`} />
               <td>{t.side}</td>
               <td>{D.cents(t.price)}</td>
               <td>

@@ -1,0 +1,13 @@
+Booting VM for replica 1
+     paid an older round of this script 504d5550444f574e524e4431000000031e02000500000000000000006b335df4
+PASS the first trade opens the game on the contract {"tx":"0d6a03bcac623a63f13e7e97ea2f1e33926878f32fa648639e2460b4f4ce1543"}
+PASS our result key cannot decide a crypto round {"round":"2026-12-29T07:25:00.000Z","trade":"e7e3a4d8391e03adbf72c2ad8a8d5c4ed45f9624cce88fe913748a24336afdc2","answer":"HostError: Error(Contract, #38)"}
+PASS no result before the end of the game {}
+PASS a stranger cannot decide the game {"answer":"resolve_rounds failed on-chain"}
+PASS the result was checked, recorded and paid by the server alone {"ev":["RESOLVED 37 s after the end","PAID 43 s after the end"],"payoutYes":0,"first":"ORL","alarms":[]}
+PASS a recorded result cannot be changed {"answer":"accepted, no effect"}
+     decision: finalize_round failed on-chain
+PASS the crypto round was decided by the contract from the oracle {"payoutYes":0,"tx":"read from the chain"}
+PASS every balance is right to the last digit {"a":"-83850000","ea":"-83850000","b":"82500000","eb":"82500000"}
+EVENT LIVE PASSED 8/8 (SIMULATED game, real contract and transactions)
+Stopping VM for replica 1

@@ -1,6 +1,7 @@
 # Nostrax beta: connecting the web page
 
 Testnet only, test dollars only. Web address of the server: `https://beta-app-production-cf44cd55.up.railway.app` (the page is served from the same address, so `BASE` can be empty).
+Every market has two sides, always called `YES` and `NO` here. Their names ("BTC" and "SOL", "Up" and "Down", two teams) are in `/api/config`, `markets[].names`.
 Everything the page needs is in `web/client/nostrax.ts` (needs `@noble/ed25519` 3.3.0 and `@noble/hashes` 2.5.1).
 
 ## 1. Connect
@@ -35,45 +36,47 @@ Returning users: `await api.unlock(w)` before the first order. The trading key s
 
 | Event | Content |
 |---|---|
-| `price` (2 per second) | `BTC`, `SOL`, `returns.BTC`, `returns.SOL` (0.0012 = +0.12%), `live` (false: show "prices delayed") |
-| `book` | `bids`, `asks` (price of "BTC wins"; the SOL side is 1 - price), `chance.BTC`, `chance.SOL` |
+| `price` (2 per second) | `at`, `markets.{key}`: `roundId`, `prices.YES/NO`, `returns.YES/NO` (0.0012 = +0.12%), `live` (false: show "prices delayed") |
+| `book` | `roundId`, `bids`, `asks` (price of the `YES` side; the `NO` side is 1 - price), `chance.YES`, `chance.NO` |
 | `round`, `result` | a new round opened, a round was decided: reload `/api/rounds` |
+| `markets` | a sports or politics market was added or finished: reload `/api/config` |
 | `trade` | public trades |
 | `order`, `fill` | only the logged-in user's own; `SETTLED` = final on Stellar |
 | `connected`, `disconnected` | connection state |
 
 | Address | Content |
 |---|---|
-| `GET /api/market` | current and next two rounds with book, chart of the current round, volume, last trades |
-| `GET /api/rounds/{id}/chart` | chart of any round, one point every 2 s: `t`, `BTC`, `SOL` (returns), `chance` (BTC wins, 0..1 or null). The line is the expected final average as known so far (an estimate while the round runs); a finished round ends at the official result of the oracle. Missing odds of old rounds come from the real trades; `null` = nobody had traded yet |
-| `GET /api/rounds?limit=24` | finished rounds: winner, returns, volume |
+| `GET /api/market?market={key}` | without `market`: the first one. Rounds: current and next two rounds with book, chart of the current round, volume, last trades |
+| `GET /api/rounds/{id}/chart` | chart of any round, one point every 2 s: `t`, `YES`, `NO` (returns), `chance` (of the `YES` side, 0..1 or null). The line is the expected final average as known so far (an estimate while the round runs); a finished round ends at the official result of the oracle. Missing odds of old rounds come from the real trades; `null` = nobody had traded yet |
+| `GET /api/market?market={key}` for sports and politics | one entry in `rounds`; `event.open` (new trades possible), `event.winner` once it is paid; no prices |
+| `GET /api/rounds?market={key}&limit=24` | finished rounds: winner, returns, volume |
 | `GET /api/rounds/{id}/proof` | the oracle prices of a result and the calculation; `resultTx` in `/api/rounds` is the Stellar transaction in which the contract decided |
 | `GET /api/leaderboard?period=day\|week\|all` | rank, username, pnl, rounds, wins, traded |
-| `GET /api/me`, `/api/me/trades`, `/api/me/results` | balance, positions (with average price `avgBTC`/`avgSOL`), open orders; trade history; result per round with what was `bought` (shares and average price per side) |
+| `GET /api/me`, `/api/me/trades`, `/api/me/results` | balance, positions (`market`, `shares.YES/NO`, average price `avg.YES/NO`), open orders; trade history; result per round with what was `bought` (shares and average price per side) |
 | `GET /api/me/profile?period=day\|week\|month\|all` | portfolio page: join date, profit, biggest win, rounds, traded amount and the profit line of the period |
 | `GET /api/bot` | result of the market maker and the platform fees, kept apart |
-| `GET /api/config` | settings, `rule` (the text of the official rule), `closeLeadS` |
+| `GET /api/config` | settings, `closeLeadS`, `markets`: `key`, `kind` (`rounds` or `event`), `title`, `question`, `names`, `rule` (the official rule), `pair`, for events `group`, `open`, `endS` |
 
 Amounts are decimal strings in dollars or shares. `status` of a round: `UPCOMING`, `LIVE`, `CLOSING` (last minute, no new orders), `ENDED`.
 
 ## 4. Trade
 
 ```ts
-// 1-Tap $25 on BTC
-const q = quoteBuy(book, 'BTC', 25);       // { shares, avgPrice, limit, fee, payout } or null = no offers right now
-await api.order({ roundId: r.id, endS: r.endS, outcome: 'BTC', side: 'BUY', price: q.limit, shares: q.shares });
+// 1-Tap $25 on the first side
+const q = quoteBuy(book, 'YES', 25);       // { shares, avgPrice, limit, fee, payout } or null = no offers right now
+await api.order({ roundId: r.id, endS: r.endS, outcome: 'YES', side: 'BUY', price: q.limit, shares: q.shares });
 // sell before the end
-const s = quoteSell(book, 'BTC', shares);
-await api.order({ roundId: r.id, endS: r.endS, outcome: 'BTC', side: 'SELL', price: s.limit, shares });
+const s = quoteSell(book, 'YES', shares);
+await api.order({ roundId: r.id, endS: r.endS, outcome: 'YES', side: 'SELL', price: s.limit, shares });
 // limit order that waits in the book, and cancelling it
-const o = await api.order({ roundId: r.id, endS: r.endS, outcome: 'SOL', side: 'BUY', price: 0.45, shares: 20, tif: 'GTC' });
+const o = await api.order({ roundId: r.id, endS: r.endS, outcome: 'NO', side: 'BUY', price: 0.45, shares: 20, tif: 'GTC' });
 await api.cancel(r.id, o.hash);
 ```
 
-Answer `status`: `FILLED`, `CANCELLED` (price moved: quote again), `PARTIAL`, `RESTING`. A share pays $1 if its coin wins, $0.50 on an exact tie. Payout is automatic.
+Answer `status`: `FILLED`, `CANCELLED` (price moved: quote again), `PARTIAL`, `RESTING`. `endS` is until when the signed order is valid: for a market that runs for weeks use a few minutes. A share pays $1 if its side wins, $0.50 on an exact tie. Payout is automatic.
 Errors are `ApiError` with `code` and a readable `message`: `INSUFFICIENT_FUNDS`, `SOFT_CLOSE`, `BELOW_MIN_ORDER_VALUE` ($1), `RATE_LIMITED`, `CONGESTED`, `UNAUTHENTICATED`.
 
 ## 5. What the page must say
 
 - "Test version. Simulated dollars, no real money."
-- The `rule` text from `/api/config`. The running numbers are a "Live estimate, Reflector decides": the contract takes the result from the Reflector oracle, so a very close round can end differently from the last estimate.
+- The `rule` text of the market from `/api/config`. For sports and politics it says that the result comes from Predict.fun through our server and our key, not from an oracle. The running numbers are a "Live estimate, Reflector decides": the contract takes the result from the Reflector oracle, so a very close round can end differently from the last estimate.
