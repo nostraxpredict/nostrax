@@ -243,7 +243,7 @@ async function loadMarket() {
     .map(trade);
 }
 // ---- the cards of the home page
-export type Card = { id: string; start: number; end: number; open: boolean; winner: Winner | null; volume: number; ask: Record<Coin, number | null>; chance: Record<Coin, number | null>; returns: Record<Coin, number> | null };
+export type Card = { id: string; start: number; end: number; open: boolean; winner: Winner | null; volume: number; ask: Record<Coin, number | null>; chance: Record<Coin, number | null>; returns: Record<Coin, number> | null; startPrice: number | null; chart: Point[] };
 const cards = new Map<string, Card>();
 type CardBook = ApiBook & { chance?: Record<Coin, number> | null };
 const asksOf = (b: CardBook | null) => ({ YES: b?.asks[0]?.price ?? null, NO: b?.bids[0] ? 1 - b.bids[0].price : null });
@@ -261,12 +261,23 @@ async function loadCard(key: string) {
     ask: asksOf(r.book),
     chance: r.book?.chance ?? { YES: null, NO: null },
     returns: m.price.roundId === r.id ? m.price.returns : null,
+    startPrice: r.startPrices?.YES ?? null,
+    chart: points(m.chart),
   });
 }
 /** one market that does not answer must not empty the others */
 const loadCards = () => Promise.allSettled(menu().map((m) => loadCard(m.key)));
 const cardsSoon = soon(loadCards, 150);
-const isHome = () => pageNow() === "Markets";
+/** every page that shows prices of several markets */
+const isHome = () => !["Portfolio", "Leaderboard"].includes(pageNow());
+/** "4:22", "9h 12m" or "110d" */
+export const countdown = (s: number) =>
+  s >= 2 * 86_400 ? Math.floor(s / 86_400) + "d" : s >= 3600 ? Math.floor(s / 3600) + "h " + Math.floor((s % 3600) / 60) + "m" : Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+/** the two teams of a game as the title names them: "Magic vs. Hornets" */
+export const teamNames = (m: Market): [string, string] => {
+  const t = m.title.split(/ vs\.? /i);
+  return t.length === 2 ? [t[0]!, t[1]!] : m.names;
+};
 /** what a card shows right now */
 export function cardOf(m: Market) {
   const c = cards.get(m.key);
@@ -277,9 +288,39 @@ export function cardOf(m: Market) {
   return {
     ...c,
     closing,
-    clock: [Math.floor(left / 60), left % 60].map((x) => String(x).padStart(2, "0")).join(":"),
+    clock: countdown(left),
     leader: d === null ? "" : !d ? "Tied" : updown(m) ? (d > 0 ? "Currently up" : "Currently down") : name(d > 0 ? "YES" : "NO", m.key) + " leading",
   };
+}
+// ---- bookmarks, kept in this browser only
+const read = <T,>(k: string, or: T): T => {
+  try {
+    return JSON.parse(localStorage.getItem(k) ?? "") as T;
+  } catch {
+    return or;
+  }
+};
+const write = (k: string, v: unknown) => {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch {
+    /* private window: kept until the page is closed */
+  }
+};
+let saved = read<string[]>("nostraxSaved", []);
+export const isSaved = (key: string) => saved.includes(key);
+export function toggleSaved(key: string) {
+  saved = isSaved(key) ? saved.filter((k) => k !== key) : [...saved, key];
+  write("nostraxSaved", saved);
+  redraw();
+}
+let taps = read<number[]>("nostraxTaps", []);
+/** the three amounts of 1-Tap */
+export const tapAmounts = () => (taps.length === 3 && taps.every((v) => Number.isInteger(v) && v >= 2) ? taps : presets);
+export function setTaps(v: number[]) {
+  taps = v;
+  write("nostraxTaps", v);
+  redraw();
 }
 let tradeNo = 0;
 const trade = (t: { outcome: Coin; side?: string; price: number; qty: string; at: number }): Trade => ({
@@ -429,7 +470,7 @@ export const address = () => walletAddress ?? "";
 /** Time today, with the day for anything older. */
 /** "Jan 2, 7:30 PM" */
 export const day = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " + time(ms);
-export const eventNote = "The result is taken from Predict.fun by our server and recorded with our own key. It is not decided by an oracle.";
+export const eventNote = "The result is recorded on Stellar by our server. It is not decided by an oracle.";
 export const when = (ms: number) =>
   (new Date(ms).toDateString() === new Date(serverNow()).toDateString() ? "" : new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", ") + time(ms);
 export const month = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric" });
@@ -496,7 +537,11 @@ function listen() {
       if (p) setPrice(data.at, p);
       for (const [key, c] of cards) {
         const q = data.markets[key] as ApiPrice | undefined;
-        if (q && q.roundId === c.id) c.returns = q.returns;
+        if (!q || q.roundId !== c.id) continue;
+        c.returns = q.returns;
+        const last = c.chart.at(-1);
+        if (q.returns && (!last || data.at - last.time >= 2000))
+          c.chart = [...c.chart, { time: data.at, YES: q.returns.YES, NO: q.returns.NO, YESchance: percent(c.chance.YES), NOchance: percent(c.chance.NO) }];
       }
     }
     else if (event === "book") {
@@ -515,6 +560,7 @@ function listen() {
       if (isHome()) cardsSoon();
     } else if (event === "markets")
       void loadMarkets().then(() => {
+        if (pageNow() === "NBA") showGame();
         if (isHome()) cardsSoon();
         redraw();
       }, () => {});
@@ -551,6 +597,7 @@ export function begin() {
       markets = c.markets as Market[];
       market = marketOf(market.key);
       const wanted = pageNow() === "Market" && markets.find((m) => pathOf(m.key) === pathNow());
+      if (pageNow() === "NBA") showGame();
       if (wanted) show(wanted); // a sports or politics address is only known now
       closeLead = c.closeLeadS * 1000;
       if (isHome()) cardsSoon();
@@ -750,8 +797,7 @@ export function useDemoClock() {
     return () => clearInterval(id);
   }, []);
   const left = Math.max(0, Math.ceil((current.end - serverNow()) / 1000));
-  const clock = [Math.floor(left / 60), left % 60].map((x) => String(x).padStart(2, "0")).join(":");
-  return { clock, left };
+  return { clock: countdown(left), left };
 }
 export function statusOf(r: Round): Status {
   const t = serverNow();
@@ -788,14 +834,12 @@ export function viewRound(r: Round) {
             : live.delayed
               ? "Prices delayed"
               : "");
-  const scale = Math.max(0.0005, ...r.chart.flatMap((p) => [Math.abs(p.YES), Math.abs(p.NO)])) * 1.1;
   return {
     ...r,
     status,
     closed,
     upcoming,
     block,
-    scale,
     profit: profile.results.find((v) => v.id === r.id)?.profit ?? null,
   };
 }
@@ -806,68 +850,18 @@ export function leader(r: View) {
   return !d ? "Tied" : updown() ? (d > 0 ? "Currently up" : "Currently down") : name(d > 0 ? "YES" : "NO") + " leading";
 }
 
-// ---- chart geometry
-export const chartBox = "0 0 600 250",
-  grid = [0, 1, 2, 3, 4],
-  ticks = [0, 1, 2, 3, 4, 5];
-export const lineY = (i: number) => 15 + i * 50,
-  axisX = (i: number) => i * 108 + 3;
-export const axisLabel = (r: View, i: number, odds: boolean) => (odds ? 100 - i * 25 + "%" : pct(r.scale * (1 - i / 2)));
-/** first moment and length of the chart: the round, or for sports and politics everything recorded so far */
-const frame = (r: Round) => {
-  if (!isEvent()) return { from: r.start, len: span };
-  const from = r.chart[0]?.time ?? r.start;
-  return { from, len: Math.max(span, (r.chart.at(-1)?.time ?? from) - from) };
-};
-export const axisTime = (r: Round, i: number) => {
-  const f = frame(r),
-    at = f.from + (i * f.len) / 5;
-  return f.len > 86_400_000 ? new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : time(at);
-};
-export const x = (r: Round, p: Point) => {
-  const f = frame(r);
-  return 3 + (540 * (p.time - f.from)) / f.len;
-};
-const chanceOf = (p: Point, c: Coin) => p[c === "YES" ? "YESchance" : "NOchance"];
-export const y = (r: View, p: Point, c: Coin, odds: boolean) =>
-  odds ? 215 - (chanceOf(p, c) ?? 50) * 2 : 115 - (p[c] / r.scale) * 100;
-/** Points of one line; moments without known odds are left out. */
-export const linePoints = (r: View, c: Coin, odds: boolean) =>
-  r.chart.filter((p) => !odds || chanceOf(p, c) !== null).map((p) => [x(r, p), y(r, p, c, odds)].join(",")).join(" ");
-export const known = (p: Point, c: Coin, odds: boolean) => !odds || chanceOf(p, c) !== null;
-export const noOdds = (r: View) => r.chart.every((p) => p.YESchance === null);
 export const txLink = (tx: string) => "https://stellar.expert/explorer/testnet/tx/" + tx;
 export const estimateNote = "Live estimate, Reflector decides",
   resultNote = "Final prices from Reflector";
-export const colors = { YES: "#fdda24", NO: "#f6f7f8" };
-/** "up or down" has one price line and a line at zero; odds always have both sides */
-export const lines = (odds: boolean): Coin[] => (updown() && !odds ? ["YES"] : coins);
-export const logo = { box: "685 205 1405 295", width: 2172, height: 724 };
 export const depth = (coin: Coin, s: number) => ({
   "--depth": (100 * s) / Math.max(1, ...[...book[coin].bids, ...book[coin].asks].map((l) => l.shares)) + "%",
 });
 export const rows = 4;
 export const quote = (c: Coin, s: string) => book[c][s === "Sell" ? "bids" : "asks"][0]?.price;
 export const formatted = (v: number) => v.toFixed(2);
-export const selectPoint = (r: Round, ratio: number) =>
-  r.chart.length
-    ? r.chart.reduce((best, p) => (Math.abs(x(r, p) - ratio * 600) < Math.abs(x(r, best) - ratio * 600) ? p : best))
-    : undefined;
 export const initialCoin: Coin = "YES",
   firstPeriod = periods[0]!,
   defaultMode = modes[1]!;
-export const gridEnd = 543,
-  gridStart = 3,
-  labelX = 551,
-  labelY = 243,
-  lastTick = ticks.at(-1),
-  radius = 4,
-  stroke = 2.3;
-export const legend = (p: Point, c: Coin, odds: boolean) => {
-  if (!odds) return pct(p[c]);
-  const v = chanceOf(p, c);
-  return v === null ? blank : Math.round(v) + "%";
-};
 export const blank = "—";
 export const zero = 0,
   unit = 1,
@@ -875,12 +869,19 @@ export const zero = 0,
 export const readyStep = steps[2]!;
 
 // ---- pages, each with its own address
-const pages = { "/": "Markets", "/portfolio": "Portfolio", "/leaderboard": "Leaderboard" } as const;
+const pages = { "/": "Markets", "/crypto": "Crypto", "/nba": "NBA", "/politics": "Politics", "/watchlist": "Watchlist", "/portfolio": "Portfolio", "/leaderboard": "Leaderboard" } as const;
 export type PageName = (typeof pages)[keyof typeof pages] | "Market";
 const homeTitle = document.title;
 const pageNow = (): PageName => pages[pathNow() as keyof typeof pages] ?? "Market";
-/** where the back button of a page leads: the home page or the market that was open */
-export let cameFrom: "Markets" | "Market" = pageNow() === "Market" ? "Market" : "Markets";
+const isAccount = (p: PageName) => p === "Portfolio" || p === "Leaderboard";
+/** where the back button of the portfolio and the leaderboard leads */
+export let cameFrom: PageName = isAccount(pageNow()) ? "Markets" : pageNow();
+/** the NBA page trades the next game on the page itself */
+export const game = () => menu().find((m) => m.group === "sports" && m.open);
+const showGame = () => {
+  const m = game();
+  if (m) show(m);
+};
 /** Makes another market the shown one; everything that belongs to the old one is cleared. */
 function show(m: Market) {
   if (m.key === market.key) return;
@@ -917,6 +918,7 @@ export function useDemo() {
   const [page, turn] = useState<PageName>(pageNow);
   useEffect(() => {
     const back = () => {
+      if (pageNow() === "NBA") showGame();
       if (pageNow() === "Market") show(markets.find((m) => pathOf(m.key) === pathNow()) ?? markets[0]!);
       turn(pageNow());
       popup("");
@@ -925,8 +927,10 @@ export function useDemo() {
     return () => removeEventListener("popstate", back);
   }, []);
   useEffect(() => {
-    if (page === "Markets" || page === "Market") cameFrom = page;
-    if (page === "Markets") cardsSoon();
+    if (!isAccount(page)) {
+      cameFrom = page;
+      cardsSoon();
+    }
   }, [page]);
   useEffect(() => {
     document.title = page === "Markets" ? homeTitle : page !== "Market" ? page + " · Nostrax" : market.title + (isEvent() ? "" : ", 5 minutes") + " · Nostrax";
@@ -937,6 +941,7 @@ export function useDemo() {
     open("");
     const path = to === "Market" ? pathOf(key) : Object.entries(pages).find(([, p]) => p === to)![0];
     if (to === "Market") show(marketOf(key));
+    if (to === "NBA") showGame();
     if (path === pathNow()) return;
     history.pushState(null, "", path);
     turn(to);
@@ -974,7 +979,7 @@ export function useDemo() {
     progress(readyStep);
   }
   const start = () => {
-    if (page !== "Markets") go("Market"); // Google sends the user back to the address where the login began: the home page or a market
+    if (isAccount(page)) go("Markets"); // Google sends the user back to the address where the login began: a page with markets
     return login();
   };
   const login = () =>

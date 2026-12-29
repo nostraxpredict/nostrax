@@ -1,0 +1,71 @@
+Booting VM for replica 1
+ok   home: a card with prices for every market 5 markets
+ok   home: the large cards say who decides
+ok   home: the large cards show charts 4 lines
+ok   home: the clock runs
+ok   home: a side opens its market with that side chosen
+ok   home: back returns to the cards
+ok   home: the card itself opens its market
+ok   home: the logo leads home
+ok   home: back from the leaderboard leads home
+ok   page Cryptocurrency
+ok   page NBA
+ok   page Politics
+ok   search finds a market
+ok   and opens it
+ok   watchlist keeps a bookmark
+ok   home: explanation names both ways of deciding
+ok   home: login opens there and stays there
+ok   home: fits on a phone width 390
+ok   home: fits on a tablet width 820
+FAIL the order book opens
+ok   prices, leader and order book are shown
+ok   texts of the test version and rule
+ok   the running round is marked as an estimate
+ok   no leftovers of the design preview
+ok   chart is drawn
+ok   a finished round shows winner and proof
+ok   no false message while the chart loads
+ok   the finished chart says that the prices are final
+ok   the real Privy login window opens
+     Privy shows: "Log in or sign up\nSubmit\nGoogle Log in or sign up\nSubmit\nGoogle" | page:  Logging in…
+ok   a username is already filled in KeenCanyon
+ok   another one can be asked for
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 27 s
+ok   1,000 test dollars
+ok   1-Tap $25 buys Bought 157.11 BTC shares
+ok   selling before the end works Sold 62 BTC shares
+ok   Max fills in all shares 95.11 of 95.11
+ok   and sells them all Sold 95.11 BTC shares
+ok   buying again works
+ok   other markets are listed 4
+ok   another market opens with its own address and prices
+ok   shares of the first market are not offered there
+ok   back returns to the first market
+ok   a sports or politics market opens with prices
+ok   its page says who decides
+ok   no round buttons there
+ok   buying there works Bought 48.92 ORL shares
+ok   selling there works Sold 10 ORL shares
+ok   its address can be opened directly
+ok   the username can be changed
+ok   back leads to the market
+ok   limit order is placed
+ok   portfolio is a page with its own address
+ok   portfolio: totals and profit chart
+ok   portfolio: position with average price and value
+ok   search filters
+ok   and can be cancelled
+ok   activity lists the trades with their Stellar link
+ok   leaderboard opens
+ok   leaderboard is a page with its own address
+ok   a page can be opened directly, still logged in
+ok   the back button works
+ok   phone: nothing sticks out sideways width 390
+FAIL phone locator.click: Timeout 30000ms exceeded. Call log: - waiting for locator('.trade-card .outcome').first() - locator resolved to <button aria-pressed="true" class="outcome active">…</button> - attempting click action 2 × waiting for element to be visible, enabled and stable - element is not visible - retrying click action - waiting 20ms 2 × waiting for element to be visible, enabled and stable - element is not visible - retrying click action - waiting 100ms 53 × waiting for element to be visible, enabled and stable - element is not visible - retrying click action - waiting 500ms
+ok   the result of the round appears by itself BTC vs SOL, 2:25 PM round: SOL won. Your result: -$27.45
+ok   the finished round is in the portfolio
+ok   no errors inside the page
+PAGE TEST END: 66 ok, 2 failed

@@ -1,0 +1,73 @@
+Booting VM for replica 1
+ok   home: a card with prices for every market 5 markets
+ok   home: the large cards say who decides
+ok   home: the large cards show charts 4 lines
+ok   home: the clock runs
+ok   home: a side opens its market with that side chosen
+ok   home: back returns to the cards
+ok   home: the card itself opens its market
+ok   home: the logo leads home
+ok   home: back from the leaderboard leads home
+ok   page Cryptocurrency
+ok   page NBA
+ok   page Politics
+ok   search finds a market
+ok   and opens it
+ok   watchlist keeps a bookmark
+ok   home: explanation names both ways of deciding
+ok   home: login opens there and stays there
+ok   home: fits on a phone width 390
+ok   home: fits on a tablet width 820
+ok   the order book opens
+ok   prices, leader and order book are shown
+ok   texts of the test version and rule
+ok   the running round is marked as an estimate
+ok   no leftovers of the design preview
+ok   chart is drawn
+ok   a finished round shows winner and proof
+ok   no false message while the chart loads
+ok   the finished chart says that the prices are final
+ok   the real Privy login window opens
+     Privy shows: "Log in or sign up\nSubmit\nGoogle Log in or sign up\nSubmit\nGoogle" | page:  Logging in…
+ok   a username is already filled in VelvetPuma
+ok   another one can be asked for
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 26 s
+ok   1,000 test dollars
+ok   1-Tap $25 buys Bought 39.71 BTC shares
+ok   selling before the end works Sold 15 BTC shares
+ok   Max fills in all shares 24.71 of 24.71
+ok   and sells them all Sold 24.71 BTC shares
+ok   buying again works
+ok   other markets are listed 4
+ok   another market opens with its own address and prices
+ok   shares of the first market are not offered there
+ok   back returns to the first market
+ok   a sports or politics market opens with prices
+ok   its page says who decides
+ok   no round buttons there
+ok   buying there works Bought 48.83 ORL shares
+ok   selling there works Sold 10 ORL shares
+ok   its address can be opened directly
+ok   the username can be changed
+ok   back leads to the market
+ok   limit order is placed
+ok   portfolio is a page with its own address
+ok   portfolio: totals and profit chart
+ok   portfolio: position with average price and value
+ok   search filters
+ok   and can be cancelled
+ok   activity lists the trades with their Stellar link
+ok   leaderboard opens
+ok   leaderboard is a page with its own address
+ok   a page can be opened directly, still logged in
+ok   the back button works
+ok   phone: nothing sticks out sideways width 390
+phone: side 0, Buy Sell 1-Tap Market Limit BTC 74.9¢ SOL 30.2¢ One-tap buy Edit Tap an amount to buy BTC immediately. The price can move by up to 1¢ while your order is on its way. $5 Win $6.63 $25 Win $33.15 $100 Win $132.62 Available cash $957.67 Switch to standard buy You
+ok   phone: 1-Tap $5 buys Bought 6.63 BTC shares
+ok   phone: portfolio fits
+ok   the result of the round appears by itself BTC vs SOL, 2:55 PM round: BTC won. Your result: +$14.13
+ok   the finished round is in the portfolio
+ok   no errors inside the page
+PAGE TEST END: 69 ok, 0 failed

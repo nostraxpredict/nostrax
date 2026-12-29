@@ -79,4 +79,4 @@ Errors are `ApiError` with `code` and a readable `message`: `INSUFFICIENT_FUNDS`
 ## 5. What the page must say
 
 - "Test version. Simulated dollars, no real money."
-- The `rule` text of the market from `/api/config`. For sports and politics it says that the result comes from Predict.fun through our server and our key, not from an oracle. The running numbers are a "Live estimate, Reflector decides": the contract takes the result from the Reflector oracle, so a very close round can end differently from the last estimate.
+- The `rule` text of the market from `/api/config`. For sports and politics it says that our server records the result with our key and that it does not come from an oracle. The running numbers are a "Live estimate, Reflector decides": the contract takes the result from the Reflector oracle, so a very close round can end differently from the last estimate.
