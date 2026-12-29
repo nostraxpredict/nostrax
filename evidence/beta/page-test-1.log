@@ -1,0 +1,23 @@
+Booting VM for replica 1
+ok   prices, leader and order book are shown
+ok   texts of the test version and rule
+ok   no leftovers of the design preview
+ok   chart is drawn
+ok   a finished round shows winner and proof
+ok   the real Privy login window opens
+     Privy shows: "Log in or sign up\nSubmit\nGoogle Log in or sign up\nSubmit\nGoogle" | page:  Logging in…
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 24 s
+ok   1,000 test dollars
+ok   1-Tap $25 buys Bought 40.4 BTC shares
+ok   selling before the end works Sold 10 BTC shares
+ok   limit order is placed
+ok   and can be cancelled
+ok   portfolio lists the position and history
+ok   leaderboard opens
+ok   phone: nothing sticks out sideways width 390
+ok   phone: 1-Tap $5 buys
+ok   the result of the round appears by itself 9:00 AM round: BTC won. Your result: +$14.92
+ok   no errors inside the page
+PAGE TEST END: 20 ok, 0 failed

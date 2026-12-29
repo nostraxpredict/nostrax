@@ -1,0 +1,4 @@
+2026-12-28T16:01:48.475Z warn network connection: now backup (HTTP 404)
+2026-12-28T16:01:55.457Z info started: {"requeued":0,"foundSettled":0,"fills":15,"live":0,"repaired":0,"settled":15,"failed":0,"droppedOrders":0,"quarantined":0,"locks":0}
+2026-12-28T16:02:55.478Z info STATUS mem=151MB rounds=3 fills=4 settled=3 failed=0 unsettled=0 paidRounds=35 alarms=0 net=backup {"main":4,"backup":32,"mainFailed":4,"backupFailed":0,"old":0,"switches":1}
+2026-12-28T16:03:55.550Z info STATUS mem=156MB rounds=3 fills=12 settled=10 failed=0 unsettled=2 paidRounds=35 alarms=0 net=backup {"main":5,"backup":80,"mainFailed":5,"backupFailed":0,"old":0,"switches":1}

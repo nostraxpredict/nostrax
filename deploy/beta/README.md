@@ -1,0 +1,19 @@
+# Settings of the server
+
+Build the page (`npm run web`), then start with `npm start` or the `Dockerfile` in this folder (build it from the root of the repository). Everything comes from environment variables. Never put a real key into a file of this repository.
+
+| Variable | Meaning |
+|---|---|
+| `DATABASE_URL` | Postgres |
+| `PM_RPC_URL` | Stellar Testnet RPC, used as backup |
+| `RPC_MAIN` | main RPC, by default the public Testnet address; `off` = use only `PM_RPC_URL` |
+| `BETA_WORLD` | JSON: `{"contract":"C...","series":1,"firstStartS":...,"asset":{"code":"TUSDC","issuer":"G..."}}`, printed by `scripts/beta-setup.ts` |
+| `BETA_KEYS` | JSON with the secret keys of the Testnet accounts `resolver`, `payer`, `sponsor`, `faucet`, `bot`, `sub1`, `sub2`, `sub3`. The admin key is not needed by the server: keep it elsewhere |
+| `BETA_BOT_SEED` | trading key of the bot, written by the setup script |
+| `PRIVY_APP_ID`, `PRIVY_VERIFICATION_KEY` | from the Privy dashboard. The App Secret is not needed |
+| `BETA_TEST_LOGIN_KEY` | only for automatic tests: public key of a test login. Leave it out on a public server |
+| `JOURNAL_DIR`, `WEB_DIR`, `PORT` | folder of the order journals (must survive restarts), folder of the built page (default `/app/web/dist`), web port |
+| `BOT`, `BOT_SIZE`, `BOT_ROUND_LOSS`, `BOT_MAX_DAY_LOSS`, `BOT_HALF_SPREAD` | market maker: on/off, offer size, loss limits in dollars, half of the spread |
+| `GRANT_USD`, `MAX_NEW_PER_DAY`, `MAX_NEW_PER_IP_DAY`, `LEADERBOARD_MIN_ROUNDS`, `CLOSE_LEAD_S`, `WEB_ORIGINS` | limits, optional |
+
+`scripts/beta-setup.ts` creates new Testnet accounts, a contract, the series and test dollars. It needs the Stellar CLI and the built contract. We ran it once for our own beta, with other file paths; the version here has not been run from zero.

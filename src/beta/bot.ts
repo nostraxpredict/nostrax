@@ -1,0 +1,24 @@
+// The market maker of the beta: an ordinary account (same order door, limits, fees and settlement as everybody) that always offers both sides and follows the live prices. Test dollars only; no promise of profit.
+import { log, redact } from '../redact.js'; import { signCancel, signOrder, type Domain, type KeyPair, type Order } from '../clob/message.js'; import { maxPossibleFee } from '../clob/fees.js'; import { TAKER_BPS, type BetaApp, type Round } from './app.js'; import { DEFAULT_QUOTES, fairYes, quotes, RelVol, type QuoteCfg } from './fair.js';
+export interface BotCfg { app: BetaApp; domain: Domain; accountId: string; address: string; key: KeyPair; quotes?: Partial<QuoteCfg>; /** stops for the day after losing this much */ maxDayLossUsd: number; /** quotes are pulled when the newest price of either coin is older than this */ maxAgeMs?: number }
+interface Live { hash: string; outcome: 0 | 1; price: number; shares: number }
+export class Bot {
+  readonly vol = new RelVol(); private live = new Map<string, { mid: number; at: number; net: bigint; orders: Live[] }>(); private busy = false; private timer: NodeJS.Timeout | null = null; private seq = 0; private stopped = ''; private readonly q: QuoteCfg; readonly stats = { placed: 0, refused: 0, cancelled: 0, pulled: 0 }; private lastWhy = '';
+  constructor(private readonly c: BotCfg) { this.q = { ...DEFAULT_QUOTES, ...c.quotes }; }
+  get status(): { quoting: boolean; reason: string; sigma: number } { const n = [...this.live.values()].reduce((a, x) => a + x.orders.length, 0); return { quoting: n > 0, reason: this.stopped || this.lastWhy, sigma: this.vol.sigma }; }
+  start(everyMs = 250): void { this.timer = setInterval(() => void this.step(), everyMs); } async stop(): Promise<void> { if (this.timer) clearInterval(this.timer); for (const id of [...this.live.keys()]) await this.pull(id); }
+  dayLoss(lossUsd: number): void { this.stopped = lossUsd >= this.c.maxDayLossUsd ? 'daily loss limit reached' : ''; }
+  private async pull(id: string): Promise<boolean> { const l = this.live.get(id); if (!l) return true; const key = this.c.app.apiKey(this.c.accountId)!; const left: Live[] = []; for (const o of l.orders) { const r = await this.c.app.svc.cancel(key, { marketId: id, hash: o.hash, sig: signCancel(this.c.key, o.hash) }); if (r.ok) this.stats.cancelled++; else if (r.code === 'RATE_LIMITED') left.push(o); /* every other refusal means the order is no longer in the book */ } if (left.length) { l.orders = left; return false; } this.live.delete(id); return true; }
+  async step(): Promise<void> {
+    if (this.busy) return; this.busy = true; try { const { app } = this.c, now = app.now(), P = app.c.prices, b = P.now('BTC'), s = P.now('SOL'); if (b && s) this.vol.update(now / 1000, Math.log(b.price) - Math.log(s.price));
+      const stale = !P.usable(now, this.c.maxAgeMs ?? 3000); const why = this.stopped || (stale ? 'no fresh prices' : !this.vol.ready ? 'learning the market' : ''); this.lastWhy = why; const cur = app.current(), next = app.roundOf(cur.endS);
+      for (const id of [...this.live.keys()]) if (why || (id !== cur.id && id !== next.id)) { if (this.live.get(id)!.orders.length) this.stats.pulled++; await this.pull(id); } if (why) return; await this.quote(cur); await this.quote(next);
+    } catch (e) { log('warn', `bot: ${redact(e).slice(0, 160)}`); } finally { this.busy = false; }
+  }
+  private async quote(r: Round): Promise<void> {
+    const { app } = this.c, st = app.state(r); if (!st || !app.rounds.has(r.id)) { await this.pull(r.id); return; } const p0 = app.position(r.id, this.c.address), U = 1e7, sigma = this.vol.sigma; const f = fairYes(st, sigma), pos = { yes: Number(p0.yes) / U, no: Number(p0.no) / U, spent: Number(p0.paid) / U }; const net = p0.yes - p0.no; const have = this.live.get(r.id); const now = app.now();
+    const want = quotes(f.p, f.sd, sigma, st, pos, this.q); if (have && want.quotes.length && have.net === net && now - have.at < 20_000 && (Math.abs(want.mid - have.mid) < 0.003 || now - have.at < 400)) return; if (!(await this.pull(r.id)) || !want.quotes.length) return;
+    const l = { mid: want.mid, at: now, net, orders: [] as Live[] }; this.live.set(r.id, l); const key = app.apiKey(this.c.accountId)!;
+    for (const x of want.quotes) { const nonce = BigInt(now) * 1000n + BigInt(this.seq++ % 1000); const o: Order = { marketId: r.id, maker: this.c.address, outcome: x.outcome, side: 0, price: BigInt(Math.round(x.price * 1e6)), qty: BigInt(x.shares) * 10_000_000n, expiry: BigInt(r.endS), nonce, maxFee: maxPossibleFee(TAKER_BPS, BigInt(x.shares) * 10_000_000n) }; const res = await app.svc.submit(key, { clientOrderId: `mm-${nonce}`, signed: signOrder(this.c.domain, this.c.key, o), tif: 'GTC', postOnly: true }); if (res.ok) { this.stats.placed++; l.orders.push({ hash: res.hash, outcome: x.outcome, price: x.price, shares: x.shares }); } else { this.stats.refused++; this.lastWhy = res.code; } }
+  }
+}

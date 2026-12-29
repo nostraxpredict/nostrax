@@ -1,0 +1,51 @@
+Booting VM for replica 1
+PASS person 2 signed up and has 1000 test dollars {"seconds":25,"walletQuestions":5,"steps":["LINK","FUND","DEPOSIT","DONE"]}
+PASS person 0 signed up and has 1000 test dollars {"seconds":31,"walletQuestions":5,"steps":["LINK","FUND","DEPOSIT","DONE"]}
+PASS person 1 signed up and has 1000 test dollars {"seconds":40,"walletQuestions":5,"steps":["LINK","FUND","DEPOSIT","DONE"]}
+PASS signing up again gives no second gift ""
+round 07:35 chance {"BTC":0.224,"SOL":0.776} best 0.2/0.248
+PASS person 1 buys $5 of SOL {"res":"FILLED","ms":535}
+PASS person 1 buys $25 of SOL {"res":"FILLED","ms":1726}
+PASS person 1 buys $100 of SOL {"res":"FILLED","ms":655}
+PASS person 0 buys $5 of BTC {"res":"FILLED","ms":3315}
+PASS person 2 buys $5 of BTC {"res":"FILLED","ms":3514}
+PASS person 0 buys $25 of BTC {"res":"FILLED","ms":549}
+PASS person 2 buys $25 of BTC {"res":"FILLED","ms":635}
+PASS person 0 buys $100 of BTC {"res":"FILLED","ms":869}
+PASS person 2 buys $100 of BTC {"res":"FILLED","ms":2166}
+PASS an order for somebody else's account is refused ""
+PASS an order with a wrong signature is refused ""
+PASS more than the balance is refused ""
+PASS a forged login is refused ""
+PASS selling half before the end {"half":268,"sold":"FILLED"}
+PASS no new orders in the last 30 seconds ""
+PASS the round was decided and paid without anybody doing anything {"secondsAfterEnd":45}
+PASS person 0: page, profit and blockchain agree to the last digit {"balance":"990.702496","chain":"9907024960","pnl":-9.297504}
+PASS person 0: every trade has its transaction on Stellar {"trades":5,"example":"86cb1fee8992e21fab6716ef6afa985496d410fa39fac212e81c767883df81a8"}
+PASS person 1: page, profit and blockchain agree to the last digit {"balance":"1051.9578458","chain":"10519578458","pnl":51.9578458}
+PASS person 1: every trade has its transaction on Stellar {"trades":3,"example":"4595f538173babe536ec032e41f129adcdeed72adb46db3a63a763626be34dd8"}
+PASS person 2: page, profit and blockchain agree to the last digit {"balance":"827.482198","chain":"8274821980","pnl":-172.517802}
+PASS person 2: every trade has its transaction on Stellar {"trades":4,"example":"527eb58664539db187dad1c24f939eb23a1d421b3adcf5665a5b97bc91549814"}
+PASS the result can be checked by anybody {"verdict":{"status":"CONFIRMED","outcome":"SOL","reasons":[]},"returnPpm":{"BTC":-2972,"SOL":-2363}}
+PASS live events arrived on the page {"fills":5}
+PASS no alarms {"ok":true,"now":1798443656124,"pricesAgeMs":781,"unsettled":0,"alarms":0,"paused":null}
+E2E PASSED 29/29 bot {"ok":true,"address":"GBQJPZ2W3JHYOIBWWRCZU3C4POAE4ESLFY6OA4APNHNJI3TN6VUO5CBM","status":{"quoting":true,"reason":"","sigma":0.0000622549341935741},"today":{"rounds":1,"pnl":"120.40809","traded":"965.14191","bestRound":"120.40809","worstRound":"120.40809","platformFees":"9.4493702"},"all":{"rounds":1,"pnl":"120.40809","traded":"965.14191","bestRound":"120.40809","worstRound":"120.40809","platform
+Stopping VM for replica 1
+---
+Mounting volume on: /var/lib/containers/railwayapp/bind-mounts/ce11221b-aac0-4008-ba8a-ce2ef2ec26ec/vol_w8n1xebyojck1pqv
+Starting Container
+2026-12-28T07:30:39.920Z info started: {"requeued":0,"foundSettled":0,"fills":0,"live":0,"repaired":0,"settled":0,"failed":0,"droppedOrders":0,"quarantined":0,"locks":0}
+2026-12-28T07:30:39.923Z warn the TEST login is switched on
+2026-12-28T07:30:39.935Z info web address ready on port 8080
+2026-12-28T07:31:39.936Z info STATUS mem=144MB rounds=3 fills=0 settled=0 failed=0 unsettled=0 paidRounds=0 alarms=0 bot={"quoting":true,"reason":"","sigma":0.00003431955820471311} {"placed":293,"refused":0,"cancelled":284,"pulled":2}
+2026-12-28T07:32:39.935Z info STATUS mem=146MB rounds=3 fills=0 settled=0 failed=0 unsettled=0 paidRounds=0 alarms=0 bot={"quoting":true,"reason":"","sigma":0.00003478742063672107} {"placed":343,"refused":0,"cancelled":337,"pulled":5}
+2026-12-28T07:33:39.936Z info STATUS mem=154MB rounds=3 fills=0 settled=0 failed=0 unsettled=0 paidRounds=0 alarms=0 bot={"quoting":true,"reason":"","sigma":0.00003746847746518488} {"placed":396,"refused":0,"cancelled":390,"pulled":9}
+2026-12-28T07:34:39.982Z info STATUS mem=154MB rounds=3 fills=0 settled=0 failed=0 unsettled=0 paidRounds=0 alarms=0 bot={"quoting":true,"reason":"","sigma":0.00003884162784614366} {"placed":594,"refused":0,"cancelled":588,"pulled":11}
+2026-12-28T07:35:40.140Z info STATUS mem=165MB rounds=3 fills=12 settled=12 failed=0 unsettled=0 paidRounds=0 alarms=0 bot={"quoting":true,"reason":"","sigma":0.00004600581015132273} {"placed":942,"refused":0,"cancelled":928,"pulled":12}
+2026-12-28T07:36:40.149Z info STATUS mem=166MB rounds=3 fills=12 settled=12 failed=0 unsettled=0 paidRounds=0 alarms=0 bot={"quoting":true,"reason":"","sigma":0.00006206564780947986} {"placed":1440,"refused":0,"cancelled":1426,"pulled":12}
+2026-12-28T07:37:40.150Z info STATUS mem=166MB rounds=3 fills=12 settled=12 failed=0 unsettled=0 paidRounds=0 alarms=0 bot={"quoting":true,"reason":"","sigma":0.00006189999751265426} {"placed":1830,"refused":0,"cancelled":1816,"pulled":12}
+2026-12-28T07:38:40.150Z info STATUS mem=166MB rounds=3 fills=12 settled=12 failed=0 unsettled=0 paidRounds=0 alarms=0 bot={"quoting":true,"reason":"","sigma":0.000060689430435207} {"placed":2153,"refused":0,"cancelled":2142,"pulled":18}
+2026-12-28T07:39:40.151Z info STATUS mem=166MB rounds=3 fills=12 settled=12 failed=0 unsettled=0 paidRounds=0 alarms=0 bot={"quoting":true,"reason":"","sigma":0.00006089351132937358} {"placed":2326,"refused":0,"cancelled":2318,"pulled":19}
+2026-12-28T07:40:40.151Z info STATUS mem=172MB rounds=4 fills=12 settled=12 failed=0 unsettled=0 paidRounds=0 alarms=0 bot={"quoting":true,"reason":"","sigma":0.0000620651565213803} {"placed":2674,"refused":0,"cancelled":2660,"pulled":28}
+
+[exited with code 0]

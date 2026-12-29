@@ -1,0 +1,27 @@
+REACH alchemy ok
+REACH stellar_public ok
+REACH gateway ok
+REACH nodies HTTP 404
+LATENCY alchemy getLatestLedger n=30 p50=1387ms p95=1421ms errors=0
+LATENCY alchemy getLedgerEntries n=30 p50=243ms p95=271ms errors=0
+LATENCY alchemy simulateTransaction n=30 p50=247ms p95=255ms errors=0
+LATENCY alchemy getTransaction n=30 p50=241ms p95=251ms errors=0
+LATENCY stellar_public getLatestLedger n=30 p50=1248ms p95=1519ms errors=0
+LATENCY stellar_public getLedgerEntries n=30 p50=271ms p95=295ms errors=0
+LATENCY stellar_public simulateTransaction n=30 p50=289ms p95=308ms errors=0
+LATENCY stellar_public getTransaction n=30 p50=273ms p95=284ms errors=0
+LATENCY gateway getLatestLedger n=30 p50=534ms p95=705ms errors=0
+LATENCY gateway getLedgerEntries n=30 p50=181ms p95=248ms errors=0
+LATENCY gateway simulateTransaction n=30 p50=194ms p95=223ms errors=0
+LATENCY gateway getTransaction n=30 p50=186ms p95=203ms errors=0
+CONFIRM stellar_public n=12 p50=4061ms p95=4997ms max=4997ms failed=0
+CONFIRM alchemy n=12 p50=4672ms p95=4708ms max=4708ms failed=0
+CONFIRM gateway n=12 p50=4924ms p95=8368ms max=8368ms failed=0
+FRESH alchemy ledgers=17 behind p50=366ms p95=933ms
+FRESH stellar_public ledgers=17 behind p50=655ms p95=1883ms
+FRESH gateway ledgers=17 behind p50=340ms p95=4847ms
+LOAD alchemy 10/s ok=80/80 p50=240ms p95=260ms errors=0
+LOAD stellar_public 10/s ok=80/80 p50=254ms p95=275ms errors=0
+LOAD alchemy 25/s ok=200/200 p50=239ms p95=252ms errors=0
+LOAD stellar_public 25/s ok=200/200 p50=261ms p95=288ms errors=0
+RPC COMPARE END

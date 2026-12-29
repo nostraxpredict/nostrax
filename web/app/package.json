@@ -1,0 +1,19 @@
+{
+  "name": "nostrax-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "client": "node -e \"import('node:fs').then((f) => f.copyFileSync('../client/nostrax.ts', 'src/nostrax.ts'))\"",
+    "dev": "npm run client && vite",
+    "build": "npm run client && tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@noble/ed25519": "3.3.0",
+    "@noble/hashes": "2.5.1",
+    "@privy-io/react-auth": "3.54.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": { "@types/react": "18", "@types/react-dom": "18", "typescript": "5", "vite": "6" }
+}

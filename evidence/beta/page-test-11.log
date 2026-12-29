@@ -1,0 +1,39 @@
+ok   prices, leader and order book are shown
+ok   texts of the test version and rule
+ok   no leftovers of the design preview
+ok   chart is drawn
+ok   a finished round shows winner and proof
+ok   no false message while the chart loads
+ok   the final minute is marked
+ok   the real Privy login window opens
+ok   a username is already filled in SilverOrca
+ok   another one can be asked for
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 27 s
+ok   1,000 test dollars
+ok   1-Tap $25 buys Bought 29.24 BTC shares
+ok   selling before the end works Sold 10 BTC shares
+ok   Max fills in all shares 19.24 of 19.24
+ok   and sells them all Sold 19.24 BTC shares
+ok   buying again works
+ok   the username can be changed
+ok   back leads to the market
+ok   limit order is placed
+ok   portfolio is a page with its own address
+ok   portfolio: totals and profit chart
+ok   portfolio: position with average price and value
+ok   search filters
+ok   and can be cancelled
+ok   activity lists the trades with their Stellar link
+ok   leaderboard opens
+ok   leaderboard is a page with its own address
+ok   a page can be opened directly, still logged in
+ok   the back button works
+ok   phone: nothing sticks out sideways width 390
+ok   phone: 1-Tap $5 buys
+ok   phone: portfolio fits
+ok   the result of the round appears by itself 3:50 PM round: BTC won. Your result: +$8.34
+ok   the finished round is in the portfolio
+ok   no errors inside the page
+PAGE TEST END: 38 ok, 0 failed

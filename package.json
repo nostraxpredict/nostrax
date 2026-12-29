@@ -1,0 +1,33 @@
+{
+  "name": "nostrax",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "web": "cd web/app && npm install && npm run build -- --outDir ../dist --emptyOutDir",
+    "start": "tsx src/beta/main.ts"
+  },
+  "dependencies": {
+    "@noble/ed25519": "3.3.0",
+    "@noble/hashes": "2.5.1",
+    "@openzeppelin/relayer-plugin-channels": "^0.21.1",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.15.0",
+    "fast-check": "5.0.1",
+    "tsx": "^4.20.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "description": "BTC vs SOL: a five-minute prediction market on Stellar (Testnet)"
+}

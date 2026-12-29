@@ -1,0 +1,877 @@
+// Live data and actions of the page. Everything shown comes from the Nostrax server; nothing here decides a result.
+// The exported "let" values are replaced when news arrives, then every open view is redrawn (see useDemo).
+import { useEffect, useReducer, useState } from "react";
+import { ApiError, Nostrax, quoteBuy, quoteSell, type Level as ApiLevel } from "./nostrax";
+import { auth, onAuth } from "./auth";
+
+export type Coin = "BTC" | "SOL";
+export type Status = "UPCOMING" | "LIVE" | "CLOSING" | "ENDED";
+export type Winner = Coin | "TIE";
+export type Point = { time: number; BTC: number; SOL: number; BTCchance: number | null; SOLchance: number | null };
+export type Round = {
+  id: string;
+  start: number;
+  end: number;
+  volume: number;
+  winner: Winner | null;
+  chart: Point[];
+  returns: Record<Coin, number> | null;
+};
+export type Level = { price: number; shares: number };
+export type Order = Level & { coin: Coin; side: string; id: string; roundId: string };
+export type Trade = { id: string; coin: Coin; side: string; price: number; shares: number; at: number };
+export type PastTrade = Trade & { start: number; total: number; tx: string | null };
+export type Held = { id: string; start: number; BTC: number; SOL: number; avg: Record<Coin, number | null> };
+export type Result = { start: number; profit: number; winner: Winner; coins: { coin: Coin; shares: number; avg: number | null }[] };
+export const ranges = ["1D", "1W", "1M", "ALL"] as const;
+export type Range = (typeof ranges)[number];
+export type Stats = { range: Range; from: number; joined: number; profit: number; best: number; rounds: number; traded: number; line: { time: number; profit: number }[] };
+export type Ranking = { rank: number; username: string; profit: number; rounds: number; wins: number; traded: number };
+type ApiBook = { bids: ApiLevel[]; asks: ApiLevel[] };
+
+// ---- fixed texts and display settings
+export const coins: Coin[] = ["BTC", "SOL"];
+export const title = "BTC vs SOL",
+  duration = "5m",
+  lengthLabel = "5 min",
+  tap = "1-Tap";
+export const presets = [5, 25, 100],
+  initialAmount = 10,
+  initialLimit = 50;
+export const modes = [tap, "Market", "Limit"],
+  sides = ["Buy", "Sell"];
+export const disclaimer = "Test version. Simulated dollars, no real money.";
+export const rules =
+  "The coin with the higher % return wins, also when both fall. An exact tie pays 50/50. Official prices are 60-second Binance averages, checked with Reflector on Stellar.";
+export const steps = ["Create account", "Add $1,000 test money", "Ready"];
+export const closingMessage = "Trading closed for the last 30 seconds.";
+export const feeLabel = "Max 1¢ per share";
+export const usernameHint = "3 to 20 letters, numbers or _";
+export const periods = ["Today", "This week", "All time"];
+const periodKeys: Record<string, string> = { Today: "day", "This week": "week", "All time": "all" };
+export const money = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+/** `n` is a fraction: 0.0012 = 0.12%. Three decimals, because 5-minute differences are small. */
+export const pct = (n: number) => (n > 0 ? "+" : "") + (n * 100).toFixed(3) + "%";
+export const cents = (n: number) => (Math.round(n * 1000) / 10).toString() + "¢";
+export const count = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+export const time = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+export const stamp = (r: { start: number; end: number }) => time(r.start) + " – " + time(r.end);
+export function ago(at: number) {
+  const s = Math.max(0, Math.round((serverNow() - at) / 1000));
+  return s < 5 ? "Just now" : s < 60 ? s + "s ago" : s < 3600 ? Math.floor(s / 60) + "m ago" : time(at);
+}
+
+// ---- live values
+const api = new Nostrax("", () => auth.token());
+const span = 300_000;
+let offset = 0;
+const serverNow = () => Date.now() + offset;
+let closeLead = 30_000;
+export let appId: string | null = null;
+export let contract = "";
+export let live: Record<Coin, { price: number | null; chance: number | null }> & { delayed: boolean } = {
+  BTC: { price: null, chance: null },
+  SOL: { price: null, chance: null },
+  delayed: true,
+};
+const nothing = (start: number): Round => ({
+  id: "",
+  start,
+  end: start + span,
+  volume: 0,
+  winner: null,
+  chart: [],
+  returns: null,
+});
+export let current: Round = nothing(Math.floor(Date.now() / span) * span);
+export let tabs: Round[] = [current];
+export let future: Round[] = [];
+export let past: Round[] = [];
+export let trades: Trade[] = [];
+let raw: ApiBook | null = null;
+export let book: Record<Coin, { bids: Level[]; asks: Level[] }> = {
+  BTC: { bids: [], asks: [] },
+  SOL: { bids: [], asks: [] },
+};
+export let maintenance = "";
+export let leaderboard: Record<string, Ranking[] | undefined> = {};
+export let minRounds = 10;
+export type Profile = {
+  username: string;
+  balance: number;
+  positions: Record<Coin, number>;
+  held: Held[];
+  stats: Stats | null;
+  openOrders: Order[];
+  history: PastTrade[];
+  results: Result[];
+};
+const emptyProfile: Profile = {
+  username: "",
+  balance: 0,
+  positions: { BTC: 0, SOL: 0 },
+  held: [],
+  stats: null,
+  openOrders: [],
+  history: [],
+  results: [],
+};
+let profile = emptyProfile;
+type Account = "unknown" | "none" | "name" | "setup" | "ready";
+/** how far the logged-in user is */
+let account: Account = "unknown";
+let walletAddress: string | null = null;
+let note = "";
+
+const views = new Set<() => void>();
+const redraw = () => views.forEach((f) => f());
+
+// ---- reading the server
+const n = (x: unknown) => Number(x ?? 0) || 0;
+const flip = (l: ApiLevel[]): Level[] => l.map((x) => ({ price: 1 - x.price, shares: n(x.shares) }));
+const plain = (l: ApiLevel[]): Level[] => l.map((x) => ({ price: x.price, shares: n(x.shares) }));
+let bookAt = 0,
+  retry: ReturnType<typeof setTimeout> | undefined;
+/** The market maker replaces its prices many times a minute: a side that is empty for a moment is not shown as "no offers". */
+function setBook(b: (ApiBook & { chance?: Record<Coin, number> | null }) | null, fresh = false) {
+  clearTimeout(retry);
+  const full = !!b?.bids.length && !!b.asks.length;
+  if (!full && !fresh && raw && Date.now() - bookAt < 1500) {
+    retry = setTimeout(() => {
+      setBook(b, true);
+      redraw();
+    }, 1500);
+    return;
+  }
+  bookAt = Date.now();
+  raw = b;
+  const bids = b?.bids ?? [],
+    asks = b?.asks ?? [];
+  book = { BTC: { bids: plain(bids), asks: plain(asks) }, SOL: { bids: flip(asks), asks: flip(bids) } };
+  if (b?.chance)
+    live = {
+      ...live,
+      BTC: { ...live.BTC, chance: b.chance.BTC },
+      SOL: { ...live.SOL, chance: b.chance.SOL },
+    };
+}
+const percent = (v: number | null) => (v === null ? null : v * 100);
+type ApiPoint = { t: number; BTC: number; SOL: number; chance: number | null };
+const points = (l: ApiPoint[]): Point[] =>
+  l.map((p) => ({
+    time: p.t * 1000,
+    BTC: p.BTC,
+    SOL: p.SOL,
+    BTCchance: p.chance == null ? null : p.chance * 100,
+    SOLchance: p.chance == null ? null : 100 - p.chance * 100,
+  }));
+function setPrice(p: { at: number; roundId: string; BTC: number | null; SOL: number | null; live: boolean; returns: Record<Coin, number> | null }) {
+  offset = p.at - Date.now();
+  live = {
+    BTC: { ...live.BTC, price: p.BTC },
+    SOL: { ...live.SOL, price: p.SOL },
+    delayed: !p.live,
+  };
+  if (p.roundId !== current.id) return;
+  current.returns = p.returns;
+  const last = current.chart.at(-1);
+  if (p.returns && (!last || p.at - last.time >= 2000))
+    current.chart = [
+      ...current.chart,
+      { time: p.at, BTC: p.returns.BTC, SOL: p.returns.SOL, BTCchance: percent(live.BTC.chance), SOLchance: percent(live.SOL.chance) },
+    ];
+}
+async function loadMarket() {
+  const m = await api.get("/api/market");
+  offset = m.now - Date.now();
+  const list: Round[] = m.rounds.map((r: { id: string; startS: number; endS: number }) => ({
+    ...nothing(r.startS * 1000),
+    id: r.id,
+  }));
+  const fresh = list[0]!.id !== current.id;
+  list[0]!.volume = n(m.volume);
+  list[0]!.chart = points(m.chart);
+  current = list[0]!;
+  tabs = list;
+  future = list.slice(1);
+  setBook(m.rounds[0].book, fresh);
+  setPrice(m.price);
+  trades = m.trades
+    .filter((t: { roundId: string }) => t.roundId === current.id)
+    .slice(0, 8)
+    .map(trade);
+}
+let tradeNo = 0;
+const trade = (t: { outcome: Coin; side?: string; price: number; qty: string; at: number }): Trade => ({
+  id: "t" + tradeNo++,
+  coin: t.outcome,
+  side: t.side === "SELL" ? "Sell" : "Buy",
+  price: t.price,
+  shares: n(t.qty),
+  at: t.at,
+});
+async function loadPast() {
+  const old = new Map(past.map((r) => [r.id, r]));
+  const { rounds } = await api.get("/api/rounds?limit=24");
+  past = rounds
+    .map((r: { id: string; startS: number; volume: string; winner: Winner | null; returns: Record<Coin, number> }) => ({
+      ...nothing(r.startS * 1000),
+      id: r.id,
+      volume: n(r.volume),
+      winner: r.winner,
+      returns: r.returns,
+      chart: old.get(r.id)?.chart ?? [],
+    }))
+    .reverse();
+}
+/** rounds whose chart was asked for and answered */
+const asked = new Set<string>();
+export const loadingChart = (r: Round) => !r.chart.length && !asked.has(r.id);
+async function loadChart(r: Round) {
+  if (r.chart.length || !r.id) return;
+  try {
+    r.chart = points((await api.get(`/api/rounds/${r.id}/chart`)).chart);
+  } finally {
+    asked.add(r.id);
+  }
+}
+async function loadMe() {
+  if (!auth.userId) return;
+  const { me } = await api.get("/api/me");
+  walletAddress = me.address;
+  account = !me.username ? "name" : me.ready ? "ready" : "setup";
+  const positions = (me.positions ?? []) as { roundId: string; startS: number; sharesBTC: string; sharesSOL: string; avgBTC: number | null; avgSOL: number | null }[];
+  const mine = positions.find((p) => p.roundId === current.id);
+  profile = {
+    ...profile,
+    username: me.username ?? "",
+    balance: n(me.balance?.available),
+    positions: { BTC: n(mine?.sharesBTC), SOL: n(mine?.sharesSOL) },
+    held: positions.map((p) => ({
+      id: p.roundId,
+      start: p.startS * 1000,
+      BTC: n(p.sharesBTC),
+      SOL: n(p.sharesSOL),
+      avg: { BTC: p.avgBTC, SOL: p.avgSOL },
+    })),
+    openOrders: (me.orders ?? []).map(
+      (o: { hash: string; roundId: string; outcome: Coin; side: string; price: number; remaining: string }) => ({
+        id: o.hash,
+        roundId: o.roundId,
+        coin: o.outcome,
+        side: o.side === "SELL" ? "Sell" : "Buy",
+        price: o.price,
+        shares: n(o.remaining),
+      }),
+    ),
+  };
+}
+async function loadHistory() {
+  if (account !== "ready") return;
+  const [t, r] = await Promise.all([api.get("/api/me/trades?limit=100"), api.get("/api/me/results?limit=100")]);
+  profile = {
+    ...profile,
+    history: t.rows.map(
+      (x: { fillId: string; outcome: Coin; side: string; shares: string; cash: string; fee: string; at: number; startS: number; state: string; tx: string | null }) => {
+        const shares = n(x.shares),
+          buy = x.side === "BUY";
+        return {
+          id: x.fillId,
+          coin: x.outcome,
+          side: buy ? "Buy" : "Sell",
+          shares,
+          price: shares ? (Math.abs(n(x.cash)) + (buy ? -n(x.fee) : n(x.fee))) / shares : 0,
+          at: x.at,
+          start: x.startS * 1000,
+          total: Math.abs(n(x.cash)),
+          tx: x.state === "SETTLED" ? x.tx : null,
+        };
+      },
+    ),
+    results: r.rows.map(
+      (x: { startS: number; pnl: string; winner: Winner; bought: Record<Coin, { shares: string; avg: number | null }> }) => ({
+        start: x.startS * 1000,
+        profit: n(x.pnl),
+        winner: x.winner,
+        coins: coins
+          .map((coin) => ({ coin, shares: n(x.bought[coin].shares), avg: x.bought[coin].avg }))
+          .filter((c) => c.shares > 0),
+      }),
+    ),
+  };
+}
+const rangeKeys: Record<Range, string> = { "1D": "day", "1W": "week", "1M": "month", ALL: "all" };
+let statsWanted: Range = "1D";
+export async function loadStats(range: Range) {
+  statsWanted = range;
+  const r = await api.get("/api/me/profile?period=" + rangeKeys[range]);
+  if (range !== statsWanted) return;
+  const stats: Stats = {
+    range,
+    from: r.fromS * 1000,
+    joined: r.joinedAt,
+    profit: n(r.pnl),
+    best: n(r.biggestWin),
+    rounds: r.rounds,
+    traded: n(r.traded),
+    line: r.line.map((p: { t: number; pnl: string }) => ({ time: p.t * 1000, profit: n(p.pnl) })),
+  };
+  profile = { ...profile, stats };
+  redraw();
+}
+/** Shares of unfinished rounds, valued at what they could be sold for now. A round that has ended waits for its result and has no price. */
+export function openPositions() {
+  return profile.held.flatMap((h) =>
+    coins
+      .filter((c) => h[c] > 0)
+      .map((coin) => {
+        const running = h.id === current.id && serverNow() < h.start + span,
+          price = running ? (quote(coin, "Sell") ?? live[coin].chance) : null;
+        return { id: h.id + coin, coin, start: h.start, shares: h[coin], avg: h.avg[coin], running, price, value: price === null ? null : price * h[coin] };
+      }),
+  );
+}
+export const nowMs = () => serverNow();
+export const address = () => walletAddress ?? "";
+/** Time today, with the day for anything older. */
+export const when = (ms: number) =>
+  (new Date(ms).toDateString() === new Date(serverNow()).toDateString() ? "" : new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", ") + time(ms);
+export const month = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+export async function loadBoard(period: string) {
+  const r = await api.get("/api/leaderboard?period=" + periodKeys[period]);
+  minRounds = r.minRounds;
+  leaderboard = {
+    ...leaderboard,
+    [period]: r.rows.map(
+      (x: { username: string; pnl: string; rounds: number; wins: number; traded: string }, i: number) => ({
+        rank: i + 1,
+        username: x.username,
+        profit: n(x.pnl),
+        rounds: x.rounds,
+        wins: x.wins,
+        traded: n(x.traded),
+      }),
+    ),
+  };
+  redraw();
+}
+
+// ---- keeping everything fresh
+const quiet = (f: () => Promise<unknown>) => () =>
+  void f()
+    .then(redraw)
+    .catch(() => {});
+function soon(f: () => Promise<unknown>, ms: number) {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  return () => {
+    t ??= setTimeout(() => {
+      t = undefined;
+      quiet(f)();
+    }, ms);
+  };
+}
+const meSoon = soon(loadMe, 250),
+  historySoon = soon(loadHistory, 600),
+  marketSoon = soon(loadMarket, 100),
+  pastSoon = soon(loadPast, 300);
+let lost: ReturnType<typeof setTimeout> | undefined;
+const pausedText = "Short update in progress. Trading resumes shortly. Your balance is safe.";
+async function finished(roundId: string) {
+  await loadPast();
+  if (account !== "ready") return;
+  await Promise.all([loadMe(), loadHistory()]);
+  const r = past.find((x) => x.id === roundId),
+    own = r && profile.results.find((x) => x.start === r.start);
+  if (r && own)
+    note = `${time(r.start)} round: ${r.winner === "TIE" ? "tie" : r.winner + " won"}. Your result: ${own.profit >= 0 ? "+" : ""}${money(own.profit)}`;
+}
+function listen() {
+  api.stream((event, data) => {
+    if (event === "connected") {
+      clearTimeout(lost);
+      lost = undefined;
+      maintenance = "";
+      marketSoon();
+      pastSoon();
+      meSoon();
+    } else if (event === "disconnected") lost ??= setTimeout(() => ((maintenance = pausedText), redraw()), 4000);
+    else if (event === "price") setPrice(data);
+    else if (event === "book") {
+      if (data && data.roundId === current.id) setBook(data);
+    } else if (event === "round") marketSoon();
+    else if (event === "result") void finished(data.roundId).then(redraw, () => {});
+    else if (event === "trade") {
+      if (data.roundId === current.id) {
+        trades = [trade(data), ...trades].slice(0, 8);
+        current.volume += data.price * n(data.qty);
+      }
+    } else if (event === "order") meSoon();
+    else if (event === "fill") {
+      meSoon();
+      historySoon();
+    }
+    redraw();
+  });
+}
+let begun = false;
+export function begin() {
+  if (begun) return;
+  begun = true;
+  const settings = async () => {
+    try {
+      const c = await api.init();
+      appId = c.privyAppId;
+      contract = c.contract;
+      closeLead = c.closeLeadS * 1000;
+      redraw();
+    } catch {
+      maintenance = pausedText;
+      redraw();
+      setTimeout(settings, 3000);
+    }
+  };
+  void settings();
+  listen();
+  setInterval(() => {
+    if (serverNow() >= current.end) marketSoon();
+  }, 500);
+  setInterval(marketSoon, 15_000);
+  let seen: string | null = null;
+  onAuth(() => {
+    if (auth.userId === seen) return redraw();
+    seen = auth.userId;
+    if (!seen) {
+      api.lock();
+      account = "none";
+      profile = emptyProfile;
+    } else
+      void loadMe()
+        .then(async () => {
+          await loadHistory();
+          redraw();
+          if (account === "ready") await unlock();
+        })
+        .catch(() => {});
+    listen();
+    redraw();
+  });
+}
+
+// ---- actions
+async function unlock() {
+  if (!api.key) await api.unlock(await auth.wallet(walletAddress));
+}
+const first = (
+    "Swift Bright Lucky Bold Calm Clever Golden Silver Rapid Brave Sunny Cosmic Lunar Solar Quiet Mighty Amber Arctic Azure Breezy Bronze Coral Crimson Crystal " +
+    "Daring Dusty Electric Emerald Epic Fearless Frosty Gentle Happy Hidden Humble Icy Indigo Ivory Jade Jolly Keen Lively Loyal Magic Mellow Misty Neon Nimble " +
+    "Noble Polar Proud Royal Ruby Rustic Sharp Shiny Smooth Snowy Steady Stormy Velvet Vivid Wild Witty"
+  ).split(" "),
+  second = (
+    "Falcon Tiger Otter Panda Comet Rocket Wolf Eagle Dolphin Lynx Fox Koala Raven Bison Shark Heron Badger Beaver Canyon Cheetah Cobra Condor Coyote Crane " +
+    "Dragon Ember Finch Forest Gecko Glacier Hawk Hornet Jaguar Lemur Leopard Lion Mammoth Meteor Moose Nebula Ocean Orca Owl Panther Parrot Pelican Penguin Phoenix " +
+    "Planet Puma Rabbit Rhino River Robin Salmon Sparrow Squid Stallion Summit Thunder Turtle Viper Walrus Zebra"
+  ).split(" ");
+const pick = (n: number) => crypto.getRandomValues(new Uint32Array(1))[0]! % n;
+/** A free name to start with, never made from the email. The user can replace it. */
+export async function suggestName(): Promise<string> {
+  let name = "";
+  for (let i = 0; i < 8; i++) {
+    // two words; a third one when several were taken
+    do name = (i > 3 ? first[pick(first.length)]! : "") + first[pick(first.length)]! + second[pick(second.length)]!;
+    while (name.length > 20);
+    try {
+      await validate(name);
+      return name;
+    } catch {
+      /* taken: try the next one */
+    }
+  }
+  return name;
+}
+export async function validate(name: string) {
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) throw Error(usernameHint);
+  const r = await api.get("/api/username?name=" + encodeURIComponent(name));
+  if (r.problem) throw Error(r.problem);
+  if (!r.free) throw Error("Name taken. Try another username.");
+}
+const texts: Record<string, string> = {
+  NAME_TAKEN: "Name taken. Try another username.",
+  INSUFFICIENT_FUNDS: "Not enough balance.",
+  SOFT_CLOSE: closingMessage,
+  BELOW_MIN_ORDER_VALUE: "The minimum order is $1.",
+  RATE_LIMITED: "Too many requests. Please wait a moment.",
+  CONGESTED: "Very busy right now. Please try again in a moment.",
+  HALTED: pausedText,
+  UNAUTHENTICATED: "Please log in again.",
+  BAD_ANSWER: pausedText,
+};
+function readable(e: unknown) {
+  if (e instanceof ApiError) return texts[e.code] ?? e.message;
+  if (e instanceof TypeError) return "No connection. Please check your internet and try again.";
+  return e instanceof Error ? e.message : "Unable to complete request. Please try again.";
+}
+/** Sends an order that is filled now or not at all; returns the filled shares. */
+async function now(coin: Coin, side: "BUY" | "SELL", price: number, shares: number) {
+  await unlock();
+  const r = await api.order({ roundId: current.id, endS: current.end / 1000, outcome: coin, side, price, shares });
+  const filled = shares - n(r.remaining);
+  if (filled < 0.005) throw Error("The price just moved. Please try again.");
+  return filled;
+}
+export type Ticket = {
+  price: number | undefined;
+  shares: number;
+  fee: number;
+  total: number;
+  error: string;
+  submit: () => Promise<string>;
+};
+export function ticket(coin: Coin, side: string, mode: string, amount: number, limit: number): Ticket {
+  const sale = side === "Sell",
+    isLimit = mode === "Limit",
+    balance = profile.balance,
+    ok = Number.isFinite(amount) && amount > 0;
+  const feeOf = (p: number, s: number) => 0.02 * Math.min(p, 1 - p) * s;
+  if (isLimit) {
+    const price = limit / 100,
+      total = ok ? price * amount : 0;
+    const error = !Number.isInteger(limit) || limit < 1 || limit > 99
+      ? "Enter a price from 1 to 99¢."
+      : !ok
+        ? "Enter an amount."
+        : total < 1
+          ? "The minimum order is $1."
+          : total + amount * 0.01 > balance
+            ? "Not enough balance."
+            : "";
+    return {
+      price,
+      shares: ok ? amount : 0,
+      fee: 0,
+      total,
+      error,
+      submit: async () => {
+        await unlock();
+        const r = await api.order({ roundId: current.id, endS: current.end / 1000, outcome: coin, side: "BUY", price, shares: amount, tif: "GTC" });
+        return r.status === "FILLED" ? `Bought ${count(amount)} ${coin} shares.` : "Limit order placed. See Portfolio.";
+      },
+    };
+  }
+  if (sale) {
+    const q = quoteSell(raw, coin, ok ? amount : 1),
+      price = q?.best,
+      shares = ok ? amount : 0,
+      fee = feeOf(price ?? 0, shares);
+    const error = !price
+      ? "No offers right now"
+      : !ok
+        ? "Enter an amount."
+        : shares > profile.positions[coin] + 1e-7
+          ? "Not enough shares."
+          : shares * q!.limit < 1
+            ? "The minimum order is $1."
+            : "";
+    return {
+      price,
+      shares,
+      fee,
+      total: shares * (price ?? 0) - fee,
+      error,
+      submit: async () => `Sold ${count(await now(coin, "SELL", q!.limit, shares))} ${coin} shares.`,
+    };
+  }
+  let q = quoteBuy(raw, coin, ok ? amount : 1);
+  // The server keeps the highest possible cost aside: spending the whole balance needs a slightly smaller order.
+  const most = q ? q.shares * (q.limit + 0.01) : 0;
+  if (q && ok && amount <= balance + 1e-6 && most > balance) q = quoteBuy(raw, coin, amount * (balance / most) * 0.999);
+  const total = q && ok ? q.shares * q.avgPrice + q.fee : 0;
+  const error = !q
+    ? "No offers right now"
+    : !ok
+      ? "Enter an amount."
+      : amount > balance + 1e-6
+        ? "Not enough balance."
+        : amount < 1.05
+          ? "The minimum order is $1.05."
+          : "";
+  return {
+    price: q?.avgPrice,
+    shares: q && ok ? q.shares : 0,
+    fee: q && ok ? q.fee : 0,
+    total,
+    error,
+    submit: async () => `Bought ${count(await now(coin, "BUY", q!.limit, q!.shares))} ${coin} shares.`,
+  };
+}
+
+// ---- rounds and clock
+export function useDemoClock() {
+  const [, tick] = useReducer((x: number) => x + 1, 0);
+  useEffect(() => {
+    const id = setInterval(tick, 250);
+    return () => clearInterval(id);
+  }, []);
+  const left = Math.max(0, Math.ceil((current.end - serverNow()) / 1000));
+  const clock = [Math.floor(left / 60), left % 60].map((x) => String(x).padStart(2, "0")).join(":");
+  return { clock, left };
+}
+export function statusOf(r: Round): Status {
+  const t = serverNow();
+  return t < r.start ? "UPCOMING" : t < r.end - closeLead ? "LIVE" : t < r.end ? "CLOSING" : "ENDED";
+}
+let picked: Round | null = null;
+/** The chosen round, or the running one when nothing is chosen. */
+export function roundAt(start: number | null): Round {
+  if (start === null) return current;
+  const r = [current, ...future, ...past].find((x) => x.start === start);
+  if (r) picked = r;
+  return r ?? (picked?.start === start ? picked : current);
+}
+export function useChart(r: Round) {
+  useEffect(() => {
+    if (r !== current && r.start < current.start) quiet(() => loadChart(r))();
+  }, [r.id]);
+}
+export function viewRound(r: Round) {
+  const status = statusOf(r),
+    closed = status === "ENDED",
+    upcoming = status === "UPCOMING";
+  const block =
+    maintenance ||
+    (!current.id
+      ? "Loading…"
+      : upcoming
+        ? "Upcoming round"
+        : closed
+          ? "Round finished"
+          : status === "CLOSING"
+            ? closingMessage
+            : live.delayed
+              ? "Prices delayed"
+              : "");
+  const scale = Math.max(0.0005, ...r.chart.flatMap((p) => [Math.abs(p.BTC), Math.abs(p.SOL)])) * 1.1;
+  return {
+    ...r,
+    status,
+    closed,
+    upcoming,
+    block,
+    scale,
+    profit: profile.results.find((v) => v.start === r.start)?.profit ?? null,
+  };
+}
+export type View = ReturnType<typeof viewRound>;
+export function leader(r: View) {
+  if (!r.returns) return blank;
+  const d = r.returns.BTC - r.returns.SOL;
+  return d > 0 ? "BTC leading" : d < 0 ? "SOL leading" : "Tied";
+}
+
+// ---- chart geometry
+export const chartBox = "0 0 600 250",
+  grid = [0, 1, 2, 3, 4],
+  ticks = [0, 1, 2, 3, 4, 5];
+export const lineY = (i: number) => 15 + i * 50,
+  axisX = (i: number) => i * 108 + 3;
+export const axisLabel = (r: View, i: number, odds: boolean) => (odds ? 100 - i * 25 + "%" : pct(r.scale * (1 - i / 2)));
+export const axisTime = (r: Round, i: number) => time(r.start + (i * span) / 5);
+export const x = (r: Round, p: Point) => 3 + (540 * (p.time - r.start)) / span;
+const chanceOf = (p: Point, c: Coin) => p[c === "BTC" ? "BTCchance" : "SOLchance"];
+export const y = (r: View, p: Point, c: Coin, odds: boolean) =>
+  odds ? 215 - (chanceOf(p, c) ?? 50) * 2 : 115 - (p[c] / r.scale) * 100;
+/** Points of one line; moments without known odds are left out. */
+export const linePoints = (r: View, c: Coin, odds: boolean) =>
+  r.chart.filter((p) => !odds || chanceOf(p, c) !== null).map((p) => [x(r, p), y(r, p, c, odds)].join(",")).join(" ");
+export const known = (p: Point, c: Coin, odds: boolean) => !odds || chanceOf(p, c) !== null;
+export const noOdds = (r: View) => r.chart.every((p) => p.BTCchance === null);
+/** The last 60 seconds, whose average decides the round. */
+export const finalMinute = { x: 3 + 540 * 0.8, width: 540 * 0.2, y: 15, height: 200, text: "Final minute: average counts" };
+export const colors = { BTC: "#fdda24", SOL: "#f6f7f8" };
+export const logo = { box: "685 205 1405 295", width: 2172, height: 724 };
+export const depth = (coin: Coin, s: number) => ({
+  "--depth": (100 * s) / Math.max(1, ...[...book[coin].bids, ...book[coin].asks].map((l) => l.shares)) + "%",
+});
+export const rows = 4;
+export const quote = (c: Coin, s: string) => book[c][s === "Sell" ? "bids" : "asks"][0]?.price;
+export const formatted = (v: number) => v.toFixed(2);
+export const selectPoint = (r: Round, ratio: number) =>
+  r.chart.length
+    ? r.chart.reduce((best, p) => (Math.abs(x(r, p) - ratio * 600) < Math.abs(x(r, best) - ratio * 600) ? p : best))
+    : undefined;
+export const initialCoin: Coin = "BTC",
+  firstPeriod = periods[0]!,
+  defaultMode = modes[1]!;
+export const gridEnd = 543,
+  gridStart = 3,
+  labelX = 551,
+  labelY = 243,
+  lastTick = ticks.at(-1),
+  radius = 4,
+  stroke = 2.3;
+export const legend = (p: Point, c: Coin, odds: boolean) => {
+  if (!odds) return pct(p[c]);
+  const v = chanceOf(p, c);
+  return v === null ? blank : Math.round(v) + "%";
+};
+export const blank = "—";
+export const zero = 0,
+  unit = 1,
+  maxLimit = 99;
+export const readyStep = steps[2]!;
+
+// ---- pages, each with its own address
+const pages = { "/": "Market", "/portfolio": "Portfolio", "/leaderboard": "Leaderboard" } as const;
+export type PageName = (typeof pages)[keyof typeof pages];
+const homeTitle = document.title;
+const pageNow = (): PageName => pages[location.pathname.replace(/(.)\/+$/, "$1") as keyof typeof pages] ?? "Market";
+
+// ---- the page's own state
+export function useDemo() {
+  const [, draw] = useReducer((v: number) => v + 1, 0);
+  const [screen, show] = useState(""),
+    [pending, busy] = useState(""),
+    [error, fail] = useState(""),
+    [notice, say] = useState(""),
+    [step, progress] = useState("");
+  useEffect(() => {
+    views.add(draw);
+    begin();
+    return () => void views.delete(draw);
+  }, []);
+  const [page, turn] = useState<PageName>(pageNow);
+  useEffect(() => {
+    const back = () => {
+      turn(pageNow());
+      show("");
+    };
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, []);
+  useEffect(() => {
+    document.title = page === "Market" ? homeTitle : page + " · Nostrax";
+    if (page === "Portfolio") quiet(async () => (await loadMe(), await loadHistory()))();
+  }, [page, account]);
+  function go(to: PageName) {
+    if (pending) return;
+    open("");
+    if (to === pageNow()) return;
+    history.pushState(null, "", Object.entries(pages).find(([, p]) => p === to)![0]);
+    turn(to);
+    scrollTo(0, 0);
+  }
+  function open(s: string) {
+    if (pending) return;
+    show(s);
+    fail("");
+    say("");
+    note = "";
+  }
+  async function run(label: string, job: () => Promise<void>) {
+    if (pending) return;
+    fail("");
+    say("");
+    note = "";
+    busy(label);
+    try {
+      await job();
+    } catch (e) {
+      fail(readable(e));
+    } finally {
+      busy("");
+      meSoon();
+    }
+  }
+  async function setup() {
+    progress("");
+    show("Account setup");
+    await api.onboard(await auth.wallet(walletAddress), auth.userId!, (s) => {
+      if (s === "DEPOSIT") progress(steps[0]!);
+    });
+    await loadMe();
+    progress(readyStep);
+  }
+  const start = () => {
+    go("Market"); // Google sends the user back to the address where the login began: always the market
+    return login();
+  };
+  const login = () =>
+    run("Logging in…", async () => {
+      await auth.login();
+      for (let i = 0; i < 50 && !auth.userId; i++) await new Promise((r) => setTimeout(r, 100));
+      if (!auth.userId) throw Error("Login did not work. Please try again.");
+      await loadMe();
+      if (account === "name") show("Username");
+      else if (account === "setup") {
+        busy("Creating account… this takes about 30 seconds.");
+        await setup();
+      } else await unlock();
+    });
+  const finish = (name: string) =>
+    run("Checking username…", async () => {
+      await validate(name);
+      await api.post("/api/username", { username: name });
+      account = "setup";
+      busy("Creating account… this takes about 30 seconds.");
+      await setup();
+    });
+  const rename = (name: string) =>
+    run("Saving…", async () => {
+      if (!/^[A-Za-z0-9_]{3,20}$/.test(name)) throw Error(usernameHint);
+      await api.post("/api/username", { username: name, change: true });
+      await loadMe();
+      show("");
+      say("Username changed.");
+    });
+  const again = () => run("Creating account… this takes about 30 seconds.", setup);
+  const leave = () =>
+    run("Logging out…", async () => {
+      await auth.logout();
+      show("");
+    });
+  const cancel = (o: Order) =>
+    run("Canceling…", async () => {
+      await unlock();
+      await api.cancel(o.roundId, o.id);
+      await loadMe();
+      say("Order canceled.");
+    });
+  const submit = (t: Ticket) =>
+    run("Submitting…", async () => {
+      if (t.error) throw Error(t.error);
+      const done = await t.submit();
+      await loadMe().catch(() => {});
+      say(done);
+    });
+  return {
+    profile,
+    ticketFor: ticket,
+    signed: account === "ready",
+    checking: account === "unknown",
+    page,
+    go,
+    username: profile.username,
+    orders: profile.openOrders,
+    screen,
+    open,
+    pending,
+    error,
+    notice: notice || note,
+    step,
+    start,
+    finish,
+    rename,
+    again,
+    leave,
+    cancel,
+    submit,
+    clear: () => {
+      say("");
+      fail("");
+      note = "";
+    },
+  };
+}
+export type Demo = ReturnType<typeof useDemo>;
+export function share() {
+  return navigator.clipboard.writeText(location.origin + location.pathname);
+}

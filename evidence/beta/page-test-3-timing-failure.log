@@ -1,0 +1,24 @@
+ok   prices, leader and order book are shown
+ok   texts of the test version and rule
+ok   no leftovers of the design preview
+FAIL chart is drawn
+ok   a finished round shows winner and proof
+ok   the final minute is marked
+ok   the real Privy login window opens
+ok   a username is already filled in RapidKoala218
+ok   another one can be asked for
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 33 s
+ok   1,000 test dollars
+ok   1-Tap $25 buys Bought 35.85 BTC shares
+ok   selling before the end works Sold 10 BTC shares
+ok   limit order is placed
+ok   and can be cancelled
+ok   portfolio lists the position and history
+ok   leaderboard opens
+ok   phone: nothing sticks out sideways width 390
+ok   phone: 1-Tap $5 buys
+ok   the result of the round appears by itself 1:20 PM round: BTC won. Your result: +$8.65
+ok   no errors inside the page
+PAGE TEST END: 22 ok, 1 failed
