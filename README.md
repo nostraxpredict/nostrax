@@ -105,7 +105,7 @@ The local page is for looking around; log in on the public address. Database tes
 
 | Test | Result |
 |---|---|
-| Server tests | 369 unit and 13 database tests pass |
+| Server tests | 370 unit and 13 database tests pass |
 | Contract tests | 104 of 104 pass |
 | Trial with real accounts on Testnet, from sign-up to payout | 39 of 39 checks (`evidence/beta/e2e-oracle-1.log`) |
 | Attack test on Testnet with the real oracle (forced result, early closing, hidden prices) | 21 of 21, every attempt refused (`evidence/oracle/v70-live-2.log`) |
