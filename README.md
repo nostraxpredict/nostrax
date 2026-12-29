@@ -8,7 +8,9 @@ What happens in the next five minutes? Pick a side, tap $5, $25 or $100, sell wh
 | **BTC Up or Down** | Is Bitcoin higher at the end? | Up if the price is higher than at the start, Down if it is lower |
 | **ETH Up or Down** | Is Ethereum higher at the end? | the same |
 
-Exactly equal pays 50/50. A new round of every market starts every five minutes.
+Exactly equal pays 50/50. A new round of each of these markets starts every five minutes.
+
+Next to them there is always one **NBA game** and one **politics question**, which run for hours or months. Their results do **not** come from an oracle: our server takes them from Predict.fun and records them with our own key (see "Known limits").
 
 **Try it:** https://beta-app-production-cf44cd55.up.railway.app (Stellar **Testnet**, test dollars, no real money)
 
@@ -16,7 +18,7 @@ Log in with an email address or Google. You get a username (a ready-made one, or
 
 ## Who it is for
 
-People who follow crypto prices and want a quick, clear question instead of a trading terminal. Usual prediction markets take days to settle and depend on somebody's judgement. Here a round lasts five minutes, the rule is a formula, and the result is decided by a contract that anyone can read.
+People who follow crypto prices and want a quick, clear question instead of a trading terminal. Usual prediction markets take days to settle and depend on somebody's judgement. Here a crypto round lasts five minutes, the rule is a formula, and the result is decided by a contract that anyone can read.
 
 ## What makes it different
 
@@ -107,7 +109,7 @@ The local page is for looking around; log in on the public address. Database tes
 - **You trust the oracle.** The result is only as good as Reflector's prices, which a group of independent organizations publishes together. If Reflector has no price for an hour, anyone can close the round and it pays 50/50.
 - **The number on the page is an estimate until the end.** During a round the page repeats Reflector's calculation with live data ("Live estimate, Reflector decides"). In a very close round the final price can turn out differently.
 - **Not everything is decentralized.** The page, the order matching and the market-making bot run on our server.
-- **Sports and politics are built and tested, but not switched on yet.** No oracle on Stellar knows these results. Our server would take them from Predict.fun, check them and record them with a key of ours, and the page says so. The contract refuses that key for every crypto round; we tried it on Testnet ([round used](https://stellar.expert/explorer/testnet/tx/e7e3a4d8391e03adbf72c2ad8a8d5c4ed45f9624cce88fe913748a24336afdc2), `evidence/beta/event-live-2-simulated-game.log`, game times simulated).
+- **For sports and politics you trust us and Predict.fun.** We read no oracle for these results. Our server takes them from Predict.fun, checks them and records them with a key of ours, and the page of each market says so. Switched on since 29 December 2026; until now the payout of such a market has only been proven with a simulated game, not with a real one. The contract refuses that key for every crypto round; we tried it on Testnet ([round used](https://stellar.expert/explorer/testnet/tx/e7e3a4d8391e03adbf72c2ad8a8d5c4ed45f9624cce88fe913748a24336afdc2), `evidence/beta/event-live-2-simulated-game.log`, game times simulated).
 - **Selling needs a buyer.** Most offers come from our bot. When a round is almost decided, nobody may want the losing side any more.
 - **Matching is off-chain on one server.** We cannot trade without your signed order, but we could refuse or delay orders. During an update the beta is offline for about 20 seconds and open limit orders are dropped.
 - **No withdraw button yet.** The contract supports withdrawal by the user alone (30-second notice), but the page does not offer it.
@@ -123,7 +125,7 @@ The local page is for looking around; log in on the public address. Database tes
 | Attack test on Testnet with the real oracle (forced result, early closing, hidden prices) | 21 of 21, every attempt refused (`evidence/oracle/v70-live-2.log`) |
 | One hour with 5 automated traders | passed: every balance equals the blockchain (`evidence/beta/soak-oracle-1h.log`) |
 | Live estimate against the oracle result, 12 rounds | same winner in 12 of 12 (`evidence/oracle/live-estimate-2.log`) |
-| Browser test of the public page | BTC vs SOL: 43 of 43 checks (`evidence/beta/page-test-19-live-btc-sol.log`); BTC Up or Down: 44 of 44 (`evidence/beta/page-test-20-live-btc.log`); earlier runs with a failure are kept next to it |
+| Browser test of the public page | BTC vs SOL: 43 of 43 checks (`evidence/beta/page-test-19-live-btc-sol.log`); BTC Up or Down: 44 of 44 (`evidence/beta/page-test-20-live-btc.log`); with the NBA game 49 of 49 (`evidence/beta/page-test-21-live-sports.log`) and the politics question 49 of 49 (`evidence/beta/page-test-22-live-politics.log`); earlier runs with a failure are kept next to it |
 
 ## About this repository
 
