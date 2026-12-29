@@ -73,7 +73,7 @@ export let markets: Market[] = [
   { key: "eth", title: "ETH Up or Down", question: "Will Ethereum be higher at the end of the round?", names: ["Up", "Down"], pair: ["ETH", "USD"], rule: "" },
 ];
 const pathNow = () => location.pathname.replace(/(.)\/+$/, "$1");
-const pathOf = (key: string) => (key === markets[0]!.key ? "/" : "/" + key);
+export const pathOf = (key: string) => "/" + key;
 export let market: Market = markets.find((m) => pathOf(m.key) === pathNow()) ?? markets[0]!;
 /** the markets of the menu: finished games are only kept for the names in the portfolio */
 export const menu = () => markets.filter((m) => !isEvent(m) || m.open || m.key === market.key);
@@ -241,6 +241,45 @@ async function loadMarket() {
     .filter((t: { roundId: string }) => t.roundId === current.id)
     .slice(0, 8)
     .map(trade);
+}
+// ---- the cards of the home page
+export type Card = { id: string; start: number; end: number; open: boolean; winner: Winner | null; volume: number; ask: Record<Coin, number | null>; chance: Record<Coin, number | null>; returns: Record<Coin, number> | null };
+const cards = new Map<string, Card>();
+type CardBook = ApiBook & { chance?: Record<Coin, number> | null };
+const asksOf = (b: CardBook | null) => ({ YES: b?.asks[0]?.price ?? null, NO: b?.bids[0] ? 1 - b.bids[0].price : null });
+async function loadCard(key: string) {
+  const m = await api.get("/api/market?market=" + key),
+    r = m.rounds[0];
+  offset = m.now - Date.now();
+  cards.set(key, {
+    id: r.id,
+    start: r.startS * 1000,
+    end: r.endS * 1000,
+    open: m.event ? m.event.open : true,
+    winner: m.event?.winner ?? null,
+    volume: n(m.volume),
+    ask: asksOf(r.book),
+    chance: r.book?.chance ?? { YES: null, NO: null },
+    returns: m.price.roundId === r.id ? m.price.returns : null,
+  });
+}
+/** one market that does not answer must not empty the others */
+const loadCards = () => Promise.allSettled(menu().map((m) => loadCard(m.key)));
+const cardsSoon = soon(loadCards, 150);
+const isHome = () => pageNow() === "Markets";
+/** what a card shows right now */
+export function cardOf(m: Market) {
+  const c = cards.get(m.key);
+  if (!c) return null;
+  const left = Math.max(0, Math.ceil((c.end - serverNow()) / 1000)),
+    closing = isEvent(m) ? !c.open : left * 1000 <= closeLead,
+    d = c.returns ? c.returns.YES - c.returns.NO : null;
+  return {
+    ...c,
+    closing,
+    clock: [Math.floor(left / 60), left % 60].map((x) => String(x).padStart(2, "0")).join(":"),
+    leader: d === null ? "" : !d ? "Tied" : updown(m) ? (d > 0 ? "Currently up" : "Currently down") : name(d > 0 ? "YES" : "NO", m.key) + " leading",
+  };
 }
 let tradeNo = 0;
 const trade = (t: { outcome: Coin; side?: string; price: number; qty: string; at: number }): Trade => ({
@@ -450,21 +489,38 @@ function listen() {
       marketSoon();
       pastSoon();
       meSoon();
+      if (isHome()) cardsSoon();
     } else if (event === "disconnected") lost ??= setTimeout(() => ((maintenance = pausedText), redraw()), 4000);
     else if (event === "price") {
       const p = data.markets[market.key];
       if (p) setPrice(data.at, p);
+      for (const [key, c] of cards) {
+        const q = data.markets[key] as ApiPrice | undefined;
+        if (q && q.roundId === c.id) c.returns = q.returns;
+      }
     }
     else if (event === "book") {
       if (!data) return;
       books.set(data.roundId, data);
       if (books.size > 60) books.delete(books.keys().next().value!);
       if (data.roundId === current.id) setBook(data);
+      for (const c of cards.values())
+        if (c.id === data.roundId) {
+          const a = asksOf(data); // a side that is empty for a moment keeps its price until the next full load
+          c.ask = { YES: a.YES ?? c.ask.YES, NO: a.NO ?? c.ask.NO };
+          if (data.chance) c.chance = data.chance;
+        }
     } else if (event === "round") {
       if (data.market === market.key) marketSoon();
-    } else if (event === "markets") void loadMarkets().then(redraw, () => {});
+      if (isHome()) cardsSoon();
+    } else if (event === "markets")
+      void loadMarkets().then(() => {
+        if (isHome()) cardsSoon();
+        redraw();
+      }, () => {});
     else if (event === "result") void finished(data.roundId).then(redraw, () => {});
     else if (event === "trade") {
+      for (const c of cards.values()) if (c.id === data.roundId) c.volume += data.price * n(data.qty);
       if (data.roundId === current.id) {
         trades = [trade(data), ...trades].slice(0, 8);
         current.volume += data.price * n(data.qty);
@@ -497,6 +553,7 @@ export function begin() {
       const wanted = pageNow() === "Market" && markets.find((m) => pathOf(m.key) === pathNow());
       if (wanted) show(wanted); // a sports or politics address is only known now
       closeLead = c.closeLeadS * 1000;
+      if (isHome()) cardsSoon();
       redraw();
     } catch {
       maintenance = pausedText;
@@ -508,8 +565,12 @@ export function begin() {
   listen();
   setInterval(() => {
     if (!isEvent() && serverNow() >= current.end) marketSoon();
-  }, 500);
-  setInterval(marketSoon, 15_000);
+    if (isHome() && menu().some((m) => !isEvent(m) && serverNow() >= (cards.get(m.key)?.end ?? Infinity))) cardsSoon();
+  }, 1000);
+  setInterval(() => {
+    marketSoon();
+    if (isHome()) cardsSoon();
+  }, 15_000);
   let seen: string | null = null;
   onAuth(() => {
     if (auth.userId === seen) return redraw();
@@ -814,10 +875,12 @@ export const zero = 0,
 export const readyStep = steps[2]!;
 
 // ---- pages, each with its own address
-const pages = { "/": "Market", "/portfolio": "Portfolio", "/leaderboard": "Leaderboard" } as const;
-export type PageName = (typeof pages)[keyof typeof pages];
+const pages = { "/": "Markets", "/portfolio": "Portfolio", "/leaderboard": "Leaderboard" } as const;
+export type PageName = (typeof pages)[keyof typeof pages] | "Market";
 const homeTitle = document.title;
 const pageNow = (): PageName => pages[pathNow() as keyof typeof pages] ?? "Market";
+/** where the back button of a page leads: the home page or the market that was open */
+export let cameFrom: "Markets" | "Market" = pageNow() === "Market" ? "Market" : "Markets";
 /** Makes another market the shown one; everything that belongs to the old one is cleared. */
 function show(m: Market) {
   if (m.key === market.key) return;
@@ -862,7 +925,11 @@ export function useDemo() {
     return () => removeEventListener("popstate", back);
   }, []);
   useEffect(() => {
-    document.title = page !== "Market" ? page + " · Nostrax" : market.key === markets[0]!.key ? homeTitle : market.title + (isEvent() ? "" : ", 5 minutes") + " · Nostrax";
+    if (page === "Markets" || page === "Market") cameFrom = page;
+    if (page === "Markets") cardsSoon();
+  }, [page]);
+  useEffect(() => {
+    document.title = page === "Markets" ? homeTitle : page !== "Market" ? page + " · Nostrax" : market.title + (isEvent() ? "" : ", 5 minutes") + " · Nostrax";
     if (page === "Portfolio") quiet(async () => (await loadMe(), await loadHistory()))();
   }, [page, account, market.key]);
   function go(to: PageName, key = market.key) {
@@ -907,7 +974,7 @@ export function useDemo() {
     progress(readyStep);
   }
   const start = () => {
-    go("Market"); // Google sends the user back to the address where the login began: always the market
+    if (page !== "Markets") go("Market"); // Google sends the user back to the address where the login began: the home page or a market
     return login();
   };
   const login = () =>

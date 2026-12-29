@@ -12,7 +12,7 @@ Exactly equal pays 50/50. A new round of each of these markets starts every five
 
 Next to them there is always one **NBA game** and one **politics question**, which run for hours or months. Their results do **not** come from an oracle: our server takes them from Predict.fun and records them with our own key (see "Known limits").
 
-**Try it:** https://beta-app-production-cf44cd55.up.railway.app (Stellar **Testnet**, test dollars, no real money)
+**Try it:** https://beta-app-production-cf44cd55.up.railway.app (Stellar **Testnet**, test dollars, no real money). The home page shows every market as a card with live prices; tap a side to open it.
 
 Log in with an email address or Google. You get a username (a ready-made one, or your own), a Stellar account and 1,000 test dollars in about 30 seconds. There is no wallet to install, no seed phrase and no network fee to pay.
 
@@ -125,7 +125,7 @@ The local page is for looking around; log in on the public address. Database tes
 | Attack test on Testnet with the real oracle (forced result, early closing, hidden prices) | 21 of 21, every attempt refused (`evidence/oracle/v70-live-2.log`) |
 | One hour with 5 automated traders | passed: every balance equals the blockchain (`evidence/beta/soak-oracle-1h.log`) |
 | Live estimate against the oracle result, 12 rounds | same winner in 12 of 12 (`evidence/oracle/live-estimate-2.log`) |
-| Browser test of the public page | BTC vs SOL: 43 of 43 checks (`evidence/beta/page-test-19-live-btc-sol.log`); BTC Up or Down: 44 of 44 (`evidence/beta/page-test-20-live-btc.log`); with the NBA game 49 of 49 (`evidence/beta/page-test-21-live-sports.log`) and the politics question 49 of 49 (`evidence/beta/page-test-22-live-politics.log`); earlier runs with a failure are kept next to it |
+| Browser test of the public page | BTC vs SOL: 43 of 43 checks (`evidence/beta/page-test-19-live-btc-sol.log`); BTC Up or Down: 44 of 44 (`evidence/beta/page-test-20-live-btc.log`); with the NBA game 49 of 49 (`evidence/beta/page-test-21-live-sports.log`) and the politics question 49 of 49 (`evidence/beta/page-test-22-live-politics.log`); with the home page 55 of 55 (`evidence/beta/page-test-23-live-home.log`); earlier runs with a failure are kept next to it |
 
 ## About this repository
 

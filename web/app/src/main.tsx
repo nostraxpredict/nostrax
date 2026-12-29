@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react";
 import * as D from "./data";
 import { Chart } from "./Chart";
-import { Activity, Feedback, Leaderboard } from "./Pages";
+import { Activity, Feedback, Home, Leaderboard } from "./Pages";
 import { Portfolio } from "./Portfolio";
 import { setAuth } from "./auth";
 import "./style.css";
@@ -158,6 +158,15 @@ function App() {
     });
     setTimeout(() => ticketRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   }
+  function openMarket(key: string, c: D.Coin = D.initialCoin) {
+    d.go("Market", key);
+    setTimeout(() => {
+      // after the market has changed, which resets the ticket
+      change(null);
+      switchSide("Buy");
+      pick(c);
+    });
+  }
   return (
     <>
       <header>
@@ -169,7 +178,7 @@ function App() {
             onClick={(e) => {
               if (e.ctrlKey || e.metaKey || e.shiftKey) return;
               e.preventDefault();
-              d.go("Market");
+              d.go("Markets");
             }}
           >
             <img src="/454.png" alt="" />
@@ -182,6 +191,9 @@ function App() {
             </svg>
           </a>
           <div className="header-actions">
+            <button className="plain" onClick={() => d.go("Markets")}>
+              Markets
+            </button>
             <button
               className="plain"
               id="help"
@@ -216,6 +228,8 @@ function App() {
         />
       ) : d.page === "Leaderboard" ? (
         <Leaderboard d={d} period={period} setPeriod={(p) => setPeriod(p as typeof period)} />
+      ) : d.page === "Markets" ? (
+        <Home d={d} open={openMarket} />
       ) : (
       <main className="wrap">
         <div className="breadcrumb">
@@ -706,7 +720,15 @@ function App() {
             ×
           </button>
         </div>
-        {d.screen === "How it works" && (
+        {d.screen === "How it works" && d.page !== "Market" && (
+          <>
+            <p>Every market is a question with two sides. The price of a side is its chance: 62¢ means about 62%. A winning share pays $1, a losing one pays nothing. You can sell before the end.</p>
+            <p>Crypto: a new round starts every five minutes. The contract on Stellar decides it itself from the prices of the Reflector oracle.</p>
+            <p>Sports and politics: {D.eventNote}</p>
+            <p>{D.disclaimer}</p>
+          </>
+        )}
+        {d.screen === "How it works" && d.page === "Market" && (
           <>
             <p>{D.market.rule}</p>
             <p>{D.isEvent() ? D.eventNote : D.closingMessage}</p>
