@@ -29,17 +29,6 @@ export function Chart({ r }: { r: D.View }) {
               hover(D.selectPoint(r, (e.clientX - box.left) / box.width));
             }}
           >
-            {!odds && (
-              <g className="final-minute">
-                <title>{D.finalMinute.text}</title>
-                <rect
-                  x={D.finalMinute.x}
-                  y={D.finalMinute.y}
-                  width={D.finalMinute.width}
-                  height={D.finalMinute.height}
-                />
-              </g>
-            )}
             {D.grid.map((i) => (
               <g key={i}>
                 <line
@@ -91,7 +80,7 @@ export function Chart({ r }: { r: D.View }) {
           <div className="chart-note">No odds: nobody traded this round</div>
         )}
         {!odds && r.chart.length > 0 && (
-          <div className="chart-note final-note">{D.finalMinute.text}</div>
+          <div className="chart-note final-note">{r.closed ? D.resultNote : D.estimateNote}</div>
         )}
         {point && r.chart.length > 0 && (
           <output id="tip">
@@ -108,7 +97,7 @@ export function Chart({ r }: { r: D.View }) {
           <i className="legend white-line" /> SOL
         </span>
         <span className="muted feed-label">
-          Binance · {D.live.delayed ? "Delayed" : "Live"}
+          10 exchanges · {D.live.delayed ? "Delayed" : "Live"}
         </span>
         <div className="chart-modes">
           <button className={!odds ? "active" : ""} onClick={() => mode(false)}>

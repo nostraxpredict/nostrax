@@ -1,0 +1,42 @@
+Booting VM for replica 1
+average spread without the limit 5.5 cents
+REPLAY_JSON {"label":"REPLAY: real past prices, SIMULATED traders","from":"2026-12-27T01:35:00.000Z","to":"2026-12-29T01:55:00.000Z","rounds":576,"brier":0.0747,"calibration":[{"said":"0-10%","cases":802,"predicted":1.9,"happened":1.1},{"said":"10-20%","cases":216,"predicted":14.9,"happened":5.1},{"said":"20-30%","cases":161,"predicted":24.4,"happened":20.5},{"said":"30-40%","cases":149,"predicted":35,"happened":20.8},{"said":"40-50%","cases":161,"predicted":44.8,"happened":38.5},{"said":"50-60%","cases":144,"predicted":55,"happened":52.8},{"said":"60-70%","cases":140,"predicted":65.4,"happened":68.6},{"said":"70-80%","cases":147,"predicted":74.9,"happened":86.4},{"said":"80-90%","cases":193,"predicted":85.3,"happened":94.8},{"said":"90-100%","cases":767,"predicted":98.4,"happened":99.3}],"medianSigma":0.00006036174429235401,"results":[{"maxPick":1,"fastTraders":"0% / 0s","perRound":51.37,"error":9.28,"centsPerDollar":26.44,"worst":-1097,"feesPerRound":2.63},{"maxPick":1,"fastTraders":"30% / 1s","perRound":32.75,"error":7.51,"centsPerDollar":21.9,"worst":-776,"feesPerRound":1.99},{"maxPick":1,"fastTraders":"100% / 1s","perRound":2.91,"error":4.61,"centsPerDollar":5.38,"worst":-491,"feesPerRound":0.74},{"maxPick":1,"fastTraders":"100% / 2s","perRound":2.03,"error":6.82,"centsPerDollar":2.58,"worst":-740,"feesPerRound":1.09},{"maxPick":0.03,"fastTraders":"0% / 0s","perRound":50.8,"error":9.29,"centsPerDollar":26.14,"worst":-1097,"feesPerRound":2.64},{"maxPick":0.03,"fastTraders":"30% / 1s","perRound":32.25,"error":7.52,"centsPerDollar":21.55,"worst":-778,"feesPerRound":2},{"maxPick":0.03,"fastTraders":"100% / 1s","perRound":2.46,"error":4.61,"centsPerDollar":4.49,"worst":-492,"feesPerRound":0.76},{"maxPick":0.03,"fastTraders":"100% / 2s","perRound":1.65,"error":6.83,"centsPerDollar":2.06,"worst":-740,"feesPerRound":1.12},{"maxPick":0.02,"fastTraders":"0% / 0s","perRound":49.11,"error":9.31,"centsPerDollar":25.26,"worst":-1100,"feesPerRound":2.67},{"maxPick":0.02,"fastTraders":"30% / 1s","perRound":30.92,"error":7.55,"centsPerDollar":20.52,"worst":-759,"feesPerRound":2.04},{"maxPick":0.02,"fastTraders":"100% / 1s","perRound":2.37,"error":4.64,"centsPerDollar":4.15,"worst":-492,"feesPerRound":0.8},{"maxPick":0.02,"fastTraders":"100% / 2s","perRound":1.5,"error":6.93,"centsPerDollar":1.8,"worst":-741,"feesPerRound":1.18},{"maxPick":0.015,"fastTraders":"0% / 0s","perRound":47.95,"error":9.34,"centsPerDollar":24.66,"worst":-1102,"feesPerRound":2.69},{"maxPick":0.015,"fastTraders":"30% / 1s","perRound":29.78,"error":7.6,"centsPerDollar":19.7,"worst":-763,"feesPerRound":2.05},{"maxPick":0.015,"fastTraders":"100% / 1s","perRound":2.24,"error":4.72,"centsPerDollar":3.79,"worst":-493,"feesPerRound":0.83},{"maxPick":0.015,"fastTraders":"100% / 2s","perRound":1.25,"error":7,"centsPerDollar":1.45,"worst":-741,"feesPerRound":1.23},{"maxPick":0.01,"fastTraders":"0% / 0s","perRound":46.58,"error":9.41,"centsPerDollar":23.94,"worst":-1115,"feesPerRound":2.7},{"maxPick":0.01,"fastTraders":"30% / 1s","perRound":29.12,"error":7.71,"centsPerDollar":19.11,"worst":-776,"feesPerRound":2.08},{"maxPick":0.01,"fastTraders":"100% / 1s","perRound":2.23,"error":4.83,"centsPerDollar":3.62,"worst":-493,"feesPerRound":0.87},{"maxPick":0.01,"fastTraders":"100% / 2s","perRound":0.69,"error":7.17,"centsPerDollar":0.77,"worst":-742,"feesPerRound":1.27}]}
+┌─────────┬───────────┬───────┬───────────┬──────────┐
+│ (index) │ said      │ cases │ predicted │ happened │
+├─────────┼───────────┼───────┼───────────┼──────────┤
+│ 0       │ '0-10%'   │ 802   │ 1.9       │ 1.1      │
+│ 1       │ '10-20%'  │ 216   │ 14.9      │ 5.1      │
+│ 2       │ '20-30%'  │ 161   │ 24.4      │ 20.5     │
+│ 3       │ '30-40%'  │ 149   │ 35        │ 20.8     │
+│ 4       │ '40-50%'  │ 161   │ 44.8      │ 38.5     │
+│ 5       │ '50-60%'  │ 144   │ 55        │ 52.8     │
+│ 6       │ '60-70%'  │ 140   │ 65.4      │ 68.6     │
+│ 7       │ '70-80%'  │ 147   │ 74.9      │ 86.4     │
+│ 8       │ '80-90%'  │ 193   │ 85.3      │ 94.8     │
+│ 9       │ '90-100%' │ 767   │ 98.4      │ 99.3     │
+└─────────┴───────────┴───────┴───────────┴──────────┘
+┌─────────┬─────────┬─────────────┬──────────┬───────┬────────────────┬───────┬──────────────┐
+│ (index) │ maxPick │ fastTraders │ perRound │ error │ centsPerDollar │ worst │ feesPerRound │
+├─────────┼─────────┼─────────────┼──────────┼───────┼────────────────┼───────┼──────────────┤
+│ 0       │ 1       │ '0% / 0s'   │ 51.37    │ 9.28  │ 26.44          │ -1097 │ 2.63         │
+│ 1       │ 1       │ '30% / 1s'  │ 32.75    │ 7.51  │ 21.9           │ -776  │ 1.99         │
+│ 2       │ 1       │ '100% / 1s' │ 2.91     │ 4.61  │ 5.38           │ -491  │ 0.74         │
+│ 3       │ 1       │ '100% / 2s' │ 2.03     │ 6.82  │ 2.58           │ -740  │ 1.09         │
+│ 4       │ 0.03    │ '0% / 0s'   │ 50.8     │ 9.29  │ 26.14          │ -1097 │ 2.64         │
+│ 5       │ 0.03    │ '30% / 1s'  │ 32.25    │ 7.52  │ 21.55          │ -778  │ 2            │
+│ 6       │ 0.03    │ '100% / 1s' │ 2.46     │ 4.61  │ 4.49           │ -492  │ 0.76         │
+│ 7       │ 0.03    │ '100% / 2s' │ 1.65     │ 6.83  │ 2.06           │ -740  │ 1.12         │
+│ 8       │ 0.02    │ '0% / 0s'   │ 49.11    │ 9.31  │ 25.26          │ -1100 │ 2.67         │
+│ 9       │ 0.02    │ '30% / 1s'  │ 30.92    │ 7.55  │ 20.52          │ -759  │ 2.04         │
+│ 10      │ 0.02    │ '100% / 1s' │ 2.37     │ 4.64  │ 4.15           │ -492  │ 0.8          │
+│ 11      │ 0.02    │ '100% / 2s' │ 1.5      │ 6.93  │ 1.8            │ -741  │ 1.18         │
+│ 12      │ 0.015   │ '0% / 0s'   │ 47.95    │ 9.34  │ 24.66          │ -1102 │ 2.69         │
+│ 13      │ 0.015   │ '30% / 1s'  │ 29.78    │ 7.6   │ 19.7           │ -763  │ 2.05         │
+│ 14      │ 0.015   │ '100% / 1s' │ 2.24     │ 4.72  │ 3.79           │ -493  │ 0.83         │
+│ 15      │ 0.015   │ '100% / 2s' │ 1.25     │ 7     │ 1.45           │ -741  │ 1.23         │
+│ 16      │ 0.01    │ '0% / 0s'   │ 46.58    │ 9.41  │ 23.94          │ -1115 │ 2.7          │
+│ 17      │ 0.01    │ '30% / 1s'  │ 29.12    │ 7.71  │ 19.11          │ -776  │ 2.08         │
+│ 18      │ 0.01    │ '100% / 1s' │ 2.23     │ 4.83  │ 3.62           │ -493  │ 0.87         │
+│ 19      │ 0.01    │ '100% / 2s' │ 0.69     │ 7.17  │ 0.77           │ -742  │ 1.27         │
+└─────────┴─────────┴─────────────┴──────────┴───────┴────────────────┴───────┴──────────────┘
+Stopping VM for replica 1

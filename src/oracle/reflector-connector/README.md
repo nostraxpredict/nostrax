@@ -1,0 +1,1 @@
+Unmodified copy of `src/` of https://github.com/reflector-network/reflector-exchanges-connector (MIT, see LICENSE), commit `845054dc79e4ec0483790eadbc3e5e46ef33d044`: the code Reflector's own nodes use to collect trades from ten exchanges. It lets the page show the same number the oracle will publish. Results never come from here: the contract reads the oracle itself.

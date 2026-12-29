@@ -299,7 +299,7 @@ fn age(x: &X, days: u32) { x.env.ledger().with_mut(|l| { l.sequence_number += da
 #[test]
 fn v3_instance_storage_is_extended_on_use() {
     let x = setup();
-    assert_eq!(x.c.version(), 69);
+    assert_eq!(x.c.version(), 70);
     let _ = mk(&x, 1);
     // age the contract to within the threshold, then any call that reads config must re-extend the instance entry
     age(&x, 70);

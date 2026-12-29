@@ -45,16 +45,16 @@ Returning users: `await api.unlock(w)` before the first order. The trading key s
 | Address | Content |
 |---|---|
 | `GET /api/market` | current and next two rounds with book, chart of the current round, volume, last trades |
-| `GET /api/rounds/{id}/chart` | chart of any round, one point every 2 s: `t`, `BTC`, `SOL` (returns), `chance` (BTC wins, 0..1 or null). In the final minute the line is the final average as known so far, so a finished round ends at the official result. Missing odds of old rounds come from the real trades; `null` = nobody had traded yet |
+| `GET /api/rounds/{id}/chart` | chart of any round, one point every 2 s: `t`, `BTC`, `SOL` (returns), `chance` (BTC wins, 0..1 or null). The line is the expected final average as known so far (an estimate while the round runs); a finished round ends at the official result of the oracle. Missing odds of old rounds come from the real trades; `null` = nobody had traded yet |
 | `GET /api/rounds?limit=24` | finished rounds: winner, returns, volume |
-| `GET /api/rounds/{id}/proof` | the price proof of a result |
+| `GET /api/rounds/{id}/proof` | the oracle prices of a result and the calculation; `resultTx` in `/api/rounds` is the Stellar transaction in which the contract decided |
 | `GET /api/leaderboard?period=day\|week\|all` | rank, username, pnl, rounds, wins, traded |
 | `GET /api/me`, `/api/me/trades`, `/api/me/results` | balance, positions (with average price `avgBTC`/`avgSOL`), open orders; trade history; result per round with what was `bought` (shares and average price per side) |
 | `GET /api/me/profile?period=day\|week\|month\|all` | portfolio page: join date, profit, biggest win, rounds, traded amount and the profit line of the period |
 | `GET /api/bot` | result of the market maker and the platform fees, kept apart |
 | `GET /api/config` | settings, `rule` (the text of the official rule), `closeLeadS` |
 
-Amounts are decimal strings in dollars or shares. `status` of a round: `UPCOMING`, `LIVE`, `CLOSING` (last 30 seconds, no new orders), `ENDED`.
+Amounts are decimal strings in dollars or shares. `status` of a round: `UPCOMING`, `LIVE`, `CLOSING` (last minute, no new orders), `ENDED`.
 
 ## 4. Trade
 
@@ -76,4 +76,4 @@ Errors are `ApiError` with `code` and a readable `message`: `INSUFFICIENT_FUNDS`
 ## 5. What the page must say
 
 - "Test version. Simulated dollars, no real money."
-- The `rule` text from `/api/config`. Prices on the page are live Binance prices; the official result uses the 60-second averages, so it can differ from the last price shown. A switch to another price source may be shown for information only.
+- The `rule` text from `/api/config`. The running numbers are a "Live estimate, Reflector decides": the contract takes the result from the Reflector oracle, so a very close round can end differently from the last estimate.

@@ -1638,9 +1638,6 @@ img[src="/SOL.png"] {
     padding: 6px;
   }
 }
-.final-minute rect {
-  fill: rgba(253, 218, 36, 0.07);
-}
 .chart-note {
   position: absolute;
   inset: 45% 0 auto;

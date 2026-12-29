@@ -1,0 +1,28 @@
+contract CDXZ6LYBMLR3MW5F5MOYC7OTQ2ZWBZ4YT7YILJAOXVXXLPSCZAHM5PGD
+PASS a contract that is no oracle is refused 
+PASS only the admin registers a series 
+rule {"no":"SOL","oracle":"CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63","yes":"BTC"}
+PASS finishing before the end is refused 
+PASS right after the end, without published prices, nothing happens {"ok":false,"code":39,"why":"HostError: Error(Contract, #39)"}
+PASS result key: resolve_rounds refused 
+PASS result key: resolve refused 
+PASS result key: void refused 
+PASS admin: resolve refused 
+PASS early 50/50 refused 
+TIMING price published after 28 s; instructions 4168075
+PASS result key: resolve_rounds refused 
+PASS result key: resolve refused 
+PASS result key: void refused 
+PASS admin: resolve refused 
+PASS early 50/50 refused 
+TIMING price published after 34 s; instructions 4168075
+PASS hidden oracle prices (newest): transaction fails, round stays open {"removed":1,"ok":false,"hash":"ef25c67337afae2ee9fbe7f0b46830de44d521e3565aa61cb007f270401bdcd5","why":"FAILED on the ledger"}
+PASS a stranger finishes the round; the winner is the one our own calculation gives {"ok":true,"hash":"de761a5cc19df87b02605dfc7bfa0c424626ebf9a772dfcba6af384b6bb86156","ledger":6496836,"value":0,"want":0,"seconds":44}
+PASS a second result is refused 
+balances 800000000 100000000
+PASS hidden oracle prices (older): transaction fails, round stays open {"removed":1,"ok":false,"hash":"06181f92ff46228a448394c0786eb916d34c3868e73f901ee38f612bf78e2b3d","why":"FAILED on the ledger"}
+PASS a stranger finishes the round; the winner is the one our own calculation gives {"ok":true,"hash":"f2c445848b69492a13ec20056620c269775ada991615dc0de34dea786fd26cf9","ledger":6496839,"value":0,"want":0,"seconds":358}
+PASS a second result is refused 
+balances 800000000 200000000
+PASS no money created or lost "1000000000"
+ORACLE LIVE END: 21 ok, 0 failed

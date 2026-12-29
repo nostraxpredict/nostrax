@@ -8,15 +8,15 @@ Log in with an email address or Google. You get a username (a ready-made one, or
 
 ## Who it is for
 
-People who follow crypto prices and want a quick, clear question instead of a trading terminal. Usual prediction markets take days to settle and depend on somebody's judgement. Here a round lasts five minutes, the rule is a formula, and the evidence for every result can be downloaded.
+People who follow crypto prices and want a quick, clear question instead of a trading terminal. Usual prediction markets take days to settle and depend on somebody's judgement. Here a round lasts five minutes, the rule is a formula, and the result is decided by a contract that anyone can read.
 
 ## What makes it different
 
 | | |
 |---|---|
 | **Relative question** | "Which one does better" works in rising, falling and flat markets. |
-| **No last-second price games** | The result uses the average of 60 one-second prices before the start and before the end, not one single price. The chart shows this final minute as it builds up. |
-| **Checkable results** | Prices come from Binance and are checked against [Reflector](https://reflector.network) on Stellar. If they disagree, nothing is paid until it is clear. Every result has a proof with all the prices used ("View price proof"). |
+| **No last-second price games** | The result compares two averages: the five minutes before the start and the five minutes before the end, over ten exchanges. One sudden price at the end changes little. |
+| **Decided on-chain by an oracle** | The contract itself reads the prices of the [Reflector](https://reflector.network) oracle on Stellar and picks the winner. We have no key that could set or change a result. Anyone can trigger the decision. |
 | **Real order book** | Buyers and sellers set the price. Orders are matched off-chain in memory and settled on Stellar in batches, usually within seconds. |
 | **Shares are always backed** | One BTC share plus one SOL share is always worth exactly $1, and that dollar is held by the contract. |
 | **Limited trading key** | Your browser signs orders with a key that can only trade. Withdrawals need the wallet itself and can only go to that same wallet. |
@@ -26,8 +26,8 @@ People who follow crypto prices and want a quick, clear question instead of a tr
 
 1. The next rounds are always open for viewing; the running one is open for trading.
 2. You buy "BTC wins" or "SOL wins". A price of 62¢ means the market gives it about a 62% chance. A winning share pays $1.
-3. New orders stop 30 seconds before the end.
-4. After the end the server collects the prices, checks them against Reflector, stores the proof and sends the result to the contract.
+3. New orders stop one minute before the end.
+4. About half a minute after the end Reflector publishes its price. Then `finalize_round` is called, by our server or by anybody else: the contract reads the four prices, picks the winner and stores the result.
 5. Winners are paid into their trading balance automatically.
 
 Fee: 2% × the smaller of price and (1 − price), per share, so never more than 1¢. Only the side that takes an existing offer pays it.
@@ -36,19 +36,20 @@ Fee: 2% × the smaller of price and (1 − price), per share, so never more than
 
 ```
 Browser (React)                Server (Node.js, one process)                Stellar Testnet (Soroban)
- Privy login + wallet   --->    accounts, order checks                       pm_exchange_v69 contract
+ Privy login + wallet   --->    accounts, order checks                       pm_exchange_v70 contract
  trading key signs orders --->  order book + journal  -- batches of fills -> checks both signatures, moves
  live prices, chart     <---    market-making bot (same rules as users)      shares and dollars
-                                results: Binance average + Reflector ------> resolve_rounds, redeem_for
+                                asks for the result, pays out -------------> finalize_round  <--- Reflector oracle
+                                                                             redeem_for
                                 Postgres: users, trades, proofs, charts
 ```
 
 | Folder | Content |
 |---|---|
-| `contracts/pm_exchange_v69/` | the contract in use, with its tests |
+| `contracts/pm_exchange_v70/` | the contract in use, with its tests |
 | `src/beta/` | the server: rounds, accounts, bot, web API |
 | `src/clob/`, `src/orderentry/` | order book, signed orders, settlement queue |
-| `src/oracle/` | price rule and proofs (`battle.ts` is BTC vs SOL) |
+| `src/oracle/` | live estimate of the oracle price (`window.ts`), oracle access (`feeds.ts`), Reflector's own open-source price collector (`reflector-connector/`) |
 | `src/rounds/` | results and automatic payout |
 | `web/app/`, `web/client/` | web page and browser client |
 | `docs/BETA_API.md`, `docs/DESIGN.md` | API guide; the main design decisions with their reasons |
@@ -57,12 +58,13 @@ Browser (React)                Server (Node.js, one process)                Stel
 
 | What | Where |
 |---|---|
-| Contract | [`CAZ7YBIAGBVAHNYVTDQDOZARC3NWLDFQVJ5YZIP2JTIL32OWVOV57I4I`](https://stellar.expert/explorer/testnet/contract/CAZ7YBIAGBVAHNYVTDQDOZARC3NWLDFQVJ5YZIP2JTIL32OWVOV57I4I) |
-| Contract set up | [`d6f7b6e5…`](https://stellar.expert/explorer/testnet/tx/d6f7b6e5f7d11e90d43fd84138af1b63b7ac52585c71bcb4f64a05545d9ec749) |
-| Trades settled in one batch | [`bc7cec05…`](https://stellar.expert/explorer/testnet/tx/bc7cec05aaef9b7b2d143ec4b32833b90b3f3071f54c0666c5b09ec2b2d7288c) |
-| Result of a round | [`eaf39c95…`](https://stellar.expert/explorer/testnet/tx/eaf39c958298f88ba235e67c3b4c14ef63837456a9eb23a692e9da619328b2ce) |
-| Automatic payout | [`84b72b50…`](https://stellar.expert/explorer/testnet/tx/84b72b50312198f05b439e8aa485bd94b7647a7a2292cb01784361781ff76c73) |
-| All results | [result account](https://stellar.expert/explorer/testnet/account/GCRC42U4O6FOEKOTJI62ZXFPIGTF2KESYAISANK3YINGRNNVVRQEENLJ), one transaction per traded round |
+| Contract | [`CBY3ZDDB2QQKLXFPROUOU4LK7IA3LZPAYLZQ4XETTWWMFSOVCKWCFNH5`](https://stellar.expert/explorer/testnet/contract/CBY3ZDDB2QQKLXFPROUOU4LK7IA3LZPAYLZQ4XETTWWMFSOVCKWCFNH5) |
+| Contract set up (`init`) | [`85dc0635…`](https://stellar.expert/explorer/testnet/tx/85dc0635f4b5dd8a4b0f64b872db65a50b85771d71ccd3d7697a9c401c4701ab) |
+| Two trades settled in one batch (`settle_batch`) | [`b648f158…`](https://stellar.expert/explorer/testnet/tx/b648f15893e7b603b8cc3004bf44ddc9a28e187751ec8595cfbda3e64a648bad) |
+| The contract reads Reflector and decides a round (`finalize_round`) | [`2adf751d…`](https://stellar.expert/explorer/testnet/tx/2adf751d688fb68eb98f0fb2ec019f1bcfdd6a244a43e69cbb0a21ec2eb91b9c) |
+| Automatic payout of that round, 5 seconds later (`redeem_for`) | [`888f7605…`](https://stellar.expert/explorer/testnet/tx/888f7605a2a307eeb6edb30dae405c78d76e3520243937852b5c3e2916c940ed) |
+| All decisions and payouts | [the account that sends them](https://stellar.expert/explorer/testnet/account/GA6VL37SLKTPCBTRH7LAEFR5QCVO7SJ6XOFDHWIMMV6Y6IPKU45NHQSL). It has no special right: anyone can send `finalize_round` |
+| Reflector oracle used | [`CCYOZJCO…`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
 
 Live data without logging in: [`/api/rounds`](https://beta-app-production-cf44cd55.up.railway.app/api/rounds), `/api/rounds/{id}/proof`, [`/api/bot`](https://beta-app-production-cf44cd55.up.railway.app/api/bot) (the bot's own result, kept public).
 
@@ -73,8 +75,8 @@ Needs Node.js 22+. For the contract: Rust with the `wasm32v1-none` target and th
 ```bash
 npm install
 npm test                                    # server, order book, price rule (no keys, no database)
-cargo test -p pm-exchange-v69 --release     # contract
-stellar contract build --package pm-exchange-v69
+cargo test -p pm-exchange-v70 --release     # contract
+stellar contract build --package pm-exchange-v70
 
 cd web/app && npm install && npm run dev    # the page on your computer, with live data from the public beta
 ```
@@ -86,12 +88,15 @@ The local page is for looking around; log in on the public address. Database tes
 | Real | Simulated or limited |
 |---|---|
 | Contract, signatures, settlement, results and payouts on Stellar Testnet | The dollars: `TUSDC` is our own test token without value, not Circle's USDC |
-| Live Binance prices and Reflector check | Most trading so far comes from our market-making bot and our automated test traders. Test traders and the bot are left out of the leaderboard |
+| Live prices from ten exchanges, results from the Reflector oracle on Testnet | Most trading so far comes from our market-making bot and our automated test traders. Test traders and the bot are left out of the leaderboard |
 | Email and Google login, a separate Stellar account per user | Network fees are paid by us |
 
 ## Known limits
 
-- **You trust the operator for results.** The contract accepts the result from our result key. The proof lets anyone check it afterwards, but the contract does not verify it. If no result arrives within an hour, anyone can cancel the round on-chain, and it pays 50/50.
+- **You trust the oracle.** The result is only as good as Reflector's prices, which a group of independent organizations publishes together. If Reflector has no price for an hour, anyone can close the round and it pays 50/50.
+- **The number on the page is an estimate until the end.** During a round the page repeats Reflector's calculation with live data ("Live estimate, Reflector decides"). In a very close round the final price can turn out differently.
+- **Not everything is decentralized.** The page, the order matching and the market-making bot run on our server.
+- **Selling needs a buyer.** Most offers come from our bot. When a round is almost decided, nobody may want the losing side any more.
 - **Matching is off-chain on one server.** We cannot trade without your signed order, but we could refuse or delay orders. During an update the beta is offline for about 20 seconds and open limit orders are dropped.
 - **No withdraw button yet.** The contract supports withdrawal by the user alone (30-second notice), but the page does not offer it.
 - **Not audited.** Testnet only.
@@ -100,10 +105,13 @@ The local page is for looking around; log in on the public address. Database tes
 
 | Test | Result |
 |---|---|
-| Server tests | 362 unit and 12 database tests pass |
-| Contract tests | 93 of 93 pass |
-| Trial with real accounts on Testnet | 29 of 29 checks (`evidence/beta/e2e-live-1.log`) |
-| Browser test of the public page | 38 of 38 checks (`evidence/beta/page-test-12-public-rpc.log`); earlier runs with a failure are kept next to it |
+| Server tests | 369 unit and 13 database tests pass |
+| Contract tests | 104 of 104 pass |
+| Trial with real accounts on Testnet, from sign-up to payout | 39 of 39 checks (`evidence/beta/e2e-oracle-1.log`) |
+| Attack test on Testnet with the real oracle (forced result, early closing, hidden prices) | 21 of 21, every attempt refused (`evidence/oracle/v70-live-2.log`) |
+| One hour with 5 automated traders | passed: every balance equals the blockchain (`evidence/beta/soak-oracle-1h.log`) |
+| Live estimate against the oracle result, 12 rounds | same winner in 12 of 12 (`evidence/oracle/live-estimate-2.log`) |
+| Browser test of the public page | 39 of 39 checks (`evidence/beta/page-test-16-live-v70.log`); earlier runs with a failure are kept next to it |
 
 ## About this repository
 

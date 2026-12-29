@@ -1,0 +1,16 @@
+RESULT exact price equals Reflector's published price: 48/48
+RESULT second -240: leader right 64/132 | miss median 0.0410% p95 0.1231% | expected spread 0.0885% | real spread 0.0660%
+RESULT second -120: leader right 75/132 | miss median 0.0368% p95 0.1220% | expected spread 0.0843% | real spread 0.0634%
+RESULT second -30: leader right 92/132 | miss median 0.0323% p95 0.1138% | expected spread 0.0707% | real spread 0.0562%
+RESULT second 5: leader right 96/132 | miss median 0.0324% p95 0.1052% | expected spread 0.0602% | real spread 0.0506%
+RESULT second 30: leader right 101/132 | miss median 0.0284% p95 0.0892% | expected spread 0.0538% | real spread 0.0454%
+RESULT second 62: leader right 107/132 | miss median 0.0246% p95 0.0812% | expected spread 0.0440% | real spread 0.0420%
+RESULT second 90: leader right 110/132 | miss median 0.0198% p95 0.0722% | expected spread 0.0369% | real spread 0.0362%
+RESULT second 123: leader right 114/132 | miss median 0.0168% p95 0.0515% | expected spread 0.0284% | real spread 0.0290%
+RESULT second 150: leader right 116/132 | miss median 0.0143% p95 0.0451% | expected spread 0.0223% | real spread 0.0259%
+RESULT second 183: leader right 120/132 | miss median 0.0101% p95 0.0354% | expected spread 0.0153% | real spread 0.0194%
+RESULT second 210: leader right 121/132 | miss median 0.0106% p95 0.0326% | expected spread 0.0104% | real spread 0.0189%
+RESULT second 235: leader right 121/132 | miss median 0.0086% p95 0.0330% | expected spread 0.0064% | real spread 0.0171%
+RESULT second 243: leader right 124/132 | miss median 0.0043% p95 0.0249% | expected spread 0.0052% | real spread 0.0130%
+RESULT best settings [{"scale":0.8,"error":0.0001,"loss":0.3658},{"scale":0.8,"error":0.00006,"loss":0.3672},{"scale":1,"error":0.00006,"loss":0.3693},{"scale":1,"error":0.0001,"loss":0.3699},{"scale":0.8,"error":0.00015,"loss":0.37}] plain 0.3738
+RESULT calibration said/happened 392: 2/2 | 113: 15/12 | 108: 25/23 | 86: 35/41 | 200: 46/46 | 190: 54/44 | 107: 64/62 | 84: 75/77 | 92: 85/84 | 344: 98/99

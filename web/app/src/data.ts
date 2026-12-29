@@ -16,6 +16,8 @@ export type Round = {
   winner: Winner | null;
   chart: Point[];
   returns: Record<Coin, number> | null;
+  /** the Stellar transaction in which the contract decided the round; none if nobody traded */
+  resultTx?: string | null;
 };
 export type Level = { price: number; shares: number };
 export type Order = Level & { coin: Coin; side: string; id: string; roundId: string };
@@ -42,9 +44,9 @@ export const modes = [tap, "Market", "Limit"],
   sides = ["Buy", "Sell"];
 export const disclaimer = "Test version. Simulated dollars, no real money.";
 export const rules =
-  "The coin with the higher % return wins, also when both fall. An exact tie pays 50/50. Official prices are 60-second Binance averages, checked with Reflector on Stellar.";
+  "The coin with the higher % return wins, also when both fall. An exact tie pays 50/50. Each round is decided on Stellar by the contract itself, from the Reflector oracle: the average price of the 5 minutes before the start and before the end, over 10 exchanges.";
 export const steps = ["Create account", "Add $1,000 test money", "Ready"];
-export const closingMessage = "Trading closed for the last 30 seconds.";
+export const closingMessage = "Trading closed for the last minute.";
 export const feeLabel = "Max 1¢ per share";
 export const usernameHint = "3 to 20 letters, numbers or _";
 export const periods = ["Today", "This week", "All time"];
@@ -214,12 +216,13 @@ async function loadPast() {
   const old = new Map(past.map((r) => [r.id, r]));
   const { rounds } = await api.get("/api/rounds?limit=24");
   past = rounds
-    .map((r: { id: string; startS: number; volume: string; winner: Winner | null; returns: Record<Coin, number> }) => ({
+    .map((r: { id: string; startS: number; volume: string; winner: Winner | null; returns: Record<Coin, number>; resultTx: string | null }) => ({
       ...nothing(r.startS * 1000),
       id: r.id,
       volume: n(r.volume),
       winner: r.winner,
       returns: r.returns,
+      resultTx: r.resultTx,
       chart: old.get(r.id)?.chart ?? [],
     }))
     .reverse();
@@ -684,8 +687,9 @@ export const linePoints = (r: View, c: Coin, odds: boolean) =>
   r.chart.filter((p) => !odds || chanceOf(p, c) !== null).map((p) => [x(r, p), y(r, p, c, odds)].join(",")).join(" ");
 export const known = (p: Point, c: Coin, odds: boolean) => !odds || chanceOf(p, c) !== null;
 export const noOdds = (r: View) => r.chart.every((p) => p.BTCchance === null);
-/** The last 60 seconds, whose average decides the round. */
-export const finalMinute = { x: 3 + 540 * 0.8, width: 540 * 0.2, y: 15, height: 200, text: "Final minute: average counts" };
+export const txLink = (tx: string) => "https://stellar.expert/explorer/testnet/tx/" + tx;
+export const estimateNote = "Live estimate, Reflector decides",
+  resultNote = "Final prices from Reflector";
 export const colors = { BTC: "#fdda24", SOL: "#f6f7f8" };
 export const logo = { box: "685 205 1405 295", width: 2172, height: 724 };
 export const depth = (coin: Coin, s: number) => ({

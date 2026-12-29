@@ -1,0 +1,24 @@
+hour 2026-12-28T13:35:00.000Z 2026 ms
+hour 2026-12-28T14:35:00.000Z 3969 ms
+hour 2026-12-28T15:35:00.000Z 5952 ms
+hour 2026-12-28T16:35:00.000Z 7806 ms
+hour 2026-12-28T17:35:00.000Z 9989 ms
+hour 2026-12-28T18:35:00.000Z 11831 ms
+hour 2026-12-28T19:35:00.000Z 13977 ms
+hour 2026-12-28T20:35:00.000Z 15946 ms
+hour 2026-12-28T21:35:00.000Z 17963 ms
+hour 2026-12-28T22:35:00.000Z 19960 ms
+hour 2026-12-28T23:35:00.000Z 21973 ms
+COVERAGE minutes with trades [BTC,SOL] of 660 {"binance":[660,660],"bybit":[660,660],"okx":[660,660],"kraken":[660,660],"coinbase":[660,660],"bitstamp":[660,660],"cryptocom":[660,633],"kucoin":[660,650],"bitget":[660,660],"whitebit":[603,657]}
+RESULT all exchanges: same winner 131/131 | identical price 132/132 | BTC price gap median 0.00000% max 0.00000% | SOL 0.00000% max 0.00000% | round gap median 0.00000% max 0.00000% | leads where different 
+RESULT without binance: same winner 121/131 | identical price 0/132 | BTC price gap median 0.00465% max 0.04465% | SOL 0.00593% max 0.03611% | round gap median 0.00764% max 0.06114% | leads where different 0.0211 0.0380 0.0315 0.0012 0.0152 0.0065 0.0002 0.0017 0.0227 0.0024
+RESULT without bybit: same winner 126/131 | identical price 0/132 | BTC price gap median 0.00370% max 0.03898% | SOL 0.00124% max 0.00881% | round gap median 0.00317% max 0.03518% | leads where different 0.0041 0.0012 0.0031 0.0164 0.0021
+RESULT without okx: same winner 129/131 | identical price 0/132 | BTC price gap median 0.00080% max 0.02595% | SOL 0.00133% max 0.01770% | round gap median 0.00174% max 0.02501% | leads where different 0.0012 0.0002
+RESULT without kraken: same winner 128/131 | identical price 0/132 | BTC price gap median 0.00072% max 0.00984% | SOL 0.00117% max 0.03578% | round gap median 0.00201% max 0.04120% | leads where different 0.0124 0.0065 0.0018
+RESULT without coinbase: same winner 127/131 | identical price 0/132 | BTC price gap median 0.00411% max 0.01538% | SOL 0.00490% max 0.02373% | round gap median 0.00464% max 0.02764% | leads where different 0.0021 0.0002 0.0018 0.0109
+RESULT without bitstamp: same winner 128/131 | identical price 0/132 | BTC price gap median 0.00034% max 0.00570% | SOL 0.00048% max 0.01972% | round gap median 0.00072% max 0.01664% | leads where different 0.0012 0.0021 0.0002
+RESULT without cryptocom: same winner 130/131 | identical price 0/132 | BTC price gap median 0.00078% max 0.00425% | SOL 0.00031% max 0.00463% | round gap median 0.00110% max 0.00907% | leads where different 0.0021
+RESULT without kucoin: same winner 124/131 | identical price 0/132 | BTC price gap median 0.00278% max 0.02103% | SOL 0.00369% max 0.05469% | round gap median 0.00301% max 0.04837% | leads where different 0.0012 0.0063 0.0031 0.0124 0.0021 0.0002 0.0017
+RESULT without bitget: same winner 127/131 | identical price 0/132 | BTC price gap median 0.00047% max 0.01779% | SOL 0.00060% max 0.02320% | round gap median 0.00130% max 0.01643% | leads where different 0.0012 0.0101 0.0017 0.0024
+RESULT without whitebit: same winner 123/131 | identical price 0/132 | BTC price gap median 0.00129% max 0.01255% | SOL 0.00432% max 0.01800% | round gap median 0.00402% max 0.01869% | leads where different 0.0054 0.0012 0.0031 0.0002 0.0018 0.0044 0.0017 0.0024
+REFL TEST END 22137 ms

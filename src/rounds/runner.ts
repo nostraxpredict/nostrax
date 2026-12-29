@@ -8,7 +8,7 @@ export type Subject = Asset | 'BTC-SOL';
 export interface ProofLike { verdict: { status: 'CONFIRMED' | 'CLOSE' | 'TIE' | 'HOLD'; outcome: string | null; reasons: string[] } }
 export interface RunnerSeries { series: number; asset: Subject; lengthS: number; keepDays: number; firstStartS: number; /** v6.8: reused storage slots (0 or absent = none) */ slots?: number }
 /** On-chain state of a traded round; null = never traded (nothing stored). */
-export interface RoundView { status: 'ACTIVE' | 'RESOLVED' | 'VOID'; locked: bigint; paid: bigint }
+export interface RoundView { status: 'ACTIVE' | 'RESOLVED' | 'VOID'; locked: bigint; paid: bigint; /** result on the chain, once there is one */ payoutYes?: number }
 export interface RunnerDeps<P extends ProofLike = Proof> {
   now(): number; readRounds(ids: string[]): Promise<Map<string, RoundView>>;
   resolve(results: { id: string; payoutYes: number }[]): Promise<void>; payOut(id: string, users: string[]): Promise<void>; holders(id: string): Promise<string[]>;

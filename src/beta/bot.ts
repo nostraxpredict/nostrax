@@ -11,7 +11,7 @@ export class Bot {
   private async pull(id: string): Promise<boolean> { const l = this.live.get(id); if (!l) return true; const key = this.c.app.apiKey(this.c.accountId)!; const left: Live[] = []; for (const o of l.orders) { const r = await this.c.app.svc.cancel(key, { marketId: id, hash: o.hash, sig: signCancel(this.c.key, o.hash) }); if (r.ok) this.stats.cancelled++; else if (r.code === 'RATE_LIMITED') left.push(o); /* every other refusal means the order is no longer in the book */ } if (left.length) { l.orders = left; return false; } this.live.delete(id); return true; }
   async step(): Promise<void> {
     if (this.busy) return; this.busy = true; try { const { app } = this.c, now = app.now(), P = app.c.prices, b = P.now('BTC'), s = P.now('SOL'); if (b && s) this.vol.update(now / 1000, Math.log(b.price) - Math.log(s.price));
-      const stale = !P.usable(now, this.c.maxAgeMs ?? 3000); const why = this.stopped || (stale ? 'no fresh prices' : !this.vol.ready ? 'learning the market' : ''); this.lastWhy = why; const cur = app.current(), next = app.roundOf(cur.endS);
+      const stale = !P.usable(now, this.c.maxAgeMs ?? 3000); const why = this.stopped || (stale || app.minuteAge() > 100 ? 'no fresh prices' : !this.vol.ready ? 'learning the market' : ''); this.lastWhy = why; const cur = app.current(), next = app.roundOf(cur.endS);
       for (const id of [...this.live.keys()]) if (why || (id !== cur.id && id !== next.id)) { if (this.live.get(id)!.orders.length) this.stats.pulled++; await this.pull(id); } if (why) return; await this.quote(cur); await this.quote(next);
     } catch (e) { log('warn', `bot: ${redact(e).slice(0, 160)}`); } finally { this.busy = false; }
   }

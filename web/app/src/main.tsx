@@ -377,7 +377,14 @@ function App() {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      View price proof
+                      View oracle prices
+                    </a>
+                  </p>
+                )}
+                {r.resultTx && (
+                  <p>
+                    <a href={D.txLink(r.resultTx)} target="_blank" rel="noreferrer">
+                      View the decision on Stellar
                     </a>
                   </p>
                 )}

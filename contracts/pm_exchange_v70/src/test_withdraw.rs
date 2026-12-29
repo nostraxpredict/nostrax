@@ -55,14 +55,14 @@ fn cancel_and_replace() {
 fn there_is_no_immediate_withdrawal_entry_point() {
     // the exported interface has no `withdraw`: the only way out of the vault is request -> wait -> execute
     let (_env, _c, _cid, _a, _u, _t) = setup();
-    assert_eq!(VERSION, 69);
+    assert_eq!(VERSION, 70);
 }
 
 // ---- v6.5 integration tests: the three experimental features must COEXIST ----
 #[test]
 fn v65_has_timelocked_withdrawal_temporary_fill_state_and_the_new_fee_curve_together() {
     use crate::fee_amount;
-    assert_eq!(VERSION, 69);
+    assert_eq!(VERSION, 70);
     // fee curve: owner vector 100 shares at 0.30 = 0.60 and the symmetric 0.70
     assert_eq!(fee_amount(200, 300_000, 100_000_000), 600_000); assert_eq!(fee_amount(200, 700_000, 100_000_000), 600_000);
     // temporary fill state is selected by the TTL helper (HorizonTooFar exists) and the signing domain is PMORDER3

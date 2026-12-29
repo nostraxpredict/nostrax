@@ -7,11 +7,12 @@ Build the page (`npm run web`), then start with `npm start` or the `Dockerfile` 
 | `DATABASE_URL` | Postgres |
 | `PM_RPC_URL` | Stellar Testnet RPC, used as backup |
 | `RPC_MAIN` | main RPC, by default the public Testnet address; `off` = use only `PM_RPC_URL` |
-| `BETA_WORLD` | JSON: `{"contract":"C...","series":1,"firstStartS":...,"asset":{"code":"TUSDC","issuer":"G..."}}`, printed by `scripts/beta-setup.ts` |
-| `BETA_KEYS` | JSON with the secret keys of the Testnet accounts `resolver`, `payer`, `sponsor`, `faucet`, `bot`, `sub1`, `sub2`, `sub3`. The admin key is not needed by the server: keep it elsewhere |
+| `BETA_WORLD` | JSON: `{"contract":"C...","series":1,"firstStartS":...,"oracle":"C...","asset":{"code":"TUSDC","issuer":"G..."}}`, printed by `scripts/beta-setup.ts` |
+| `BETA_KEYS` | JSON with the secret keys of the Testnet accounts `payer`, `sponsor`, `faucet`, `bot`, `sub1`, `sub2`, `sub3`. The admin key is not needed by the server: keep it elsewhere |
 | `BETA_BOT_SEED` | trading key of the bot, written by the setup script |
 | `PRIVY_APP_ID`, `PRIVY_VERIFICATION_KEY` | from the Privy dashboard. The App Secret is not needed |
 | `BETA_TEST_LOGIN_KEY` | only for automatic tests: public key of a test login. Leave it out on a public server |
+| `CREATE_DATABASE` | `1` = create the database of `DATABASE_URL` if it does not exist |
 | `JOURNAL_DIR`, `WEB_DIR`, `PORT` | folder of the order journals (must survive restarts), folder of the built page (default `/app/web/dist`), web port |
 | `BOT`, `BOT_SIZE`, `BOT_ROUND_LOSS`, `BOT_MAX_DAY_LOSS`, `BOT_HALF_SPREAD` | market maker: on/off, offer size, loss limits in dollars, half of the spread |
 | `GRANT_USD`, `MAX_NEW_PER_DAY`, `MAX_NEW_PER_IP_DAY`, `LEADERBOARD_MIN_ROUNDS`, `CLOSE_LEAD_S`, `WEB_ORIGINS` | limits, optional |

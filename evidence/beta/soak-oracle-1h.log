@@ -1,0 +1,9 @@
+Booting VM for replica 1
+SOAK started with 5 test users
+SOAK 02:13:40 {"buys":32,"sells":5,"moved":10,"noOffer":13,"refused":{},"unreachable":0}
+SOAK 02:23:40 {"buys":68,"sells":10,"moved":17,"noOffer":25,"refused":{"BELOW_MIN_ORDER_VALUE":1},"unreachable":0}
+SOAK 02:33:40 {"buys":102,"sells":21,"moved":27,"noOffer":29,"refused":{"BELOW_MIN_ORDER_VALUE":1},"unreachable":0}
+SOAK 02:43:40 {"buys":128,"sells":26,"moved":38,"noOffer":41,"refused":{"BELOW_MIN_ORDER_VALUE":1},"unreachable":0}
+SOAK 02:53:40 {"buys":165,"sells":34,"moved":45,"noOffer":49,"refused":{"BELOW_MIN_ORDER_VALUE":1},"unreachable":0}
+SOAK END PASSED: 5/5 balances equal the blockchain {"buys":188,"sells":38,"moved":53,"noOffer":52,"refused":{"BELOW_MIN_ORDER_VALUE":1},"unreachable":0,"health":{"ok":true,"now":1798513551690,"pricesAgeMs":181,"exchangeMinutesAgeS":52,"unsettled":0,"alarms":0,"paused":null},"bot":{"rounds":15,"pnl":"213.29486","traded":"5190.85514","bestRound":"177.70549","worstRound":"-174.70679","platformFees":"37.3865708"}}
+Stopping VM for replica 1

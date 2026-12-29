@@ -1,5 +1,6 @@
 #![no_std]
-//! pm_exchange v6.5 (crate pm-exchange-v65; Phase 4.4.1 integrated candidate, NOT promoted) = v6 + v6.1 timelocked user-only withdrawals + v6.3 temporary fill state + v6.4 fee curve min(p,1-p) with order domain PMORDER3. Original header: pm_exchange v4 (crate pm-exchange) = pm_market v3 + signed-order settlement (see docs/PHASE_3_SPECIFICATION.md). Original v3 header follows.
+//! pm_exchange v7.0 = v6.9 + ORACLE SERIES: rounds that only a price oracle on Stellar (Reflector) can decide. For them the resolver key has no power at all: anyone calls `finalize_round`, the contract reads
+//! the four prices itself and computes the winner. Everything else is v6.9. Original header: pm_exchange v6.5 (crate pm-exchange-v65; Phase 4.4.1 integrated candidate, NOT promoted) = v6 + v6.1 timelocked user-only withdrawals + v6.3 temporary fill state + v6.4 fee curve min(p,1-p) with order domain PMORDER3. Original header: pm_exchange v4 (crate pm-exchange) = pm_market v3 + signed-order settlement (see docs/PHASE_3_SPECIFICATION.md). Original v3 header follows.
 //! pm_market v3 — fully-collateralized binary markets with immutable parameters. Versioned successor to
 //! `market_registry` (v1, no collateral) and pm_market v2 (deployed on Testnet; kept for evidence). v3 only changes storage-rent (TTL)
 //! handling: instance storage is now extended on use, market TTL scales with `void_after`, and `bump_user` extends a user's entries.
@@ -16,9 +17,11 @@
 //! unresolved market after `void_after`, so collateral can never be trapped. Resolver changes are timelocked.
 
 use soroban_sdk::xdr::ToXdr;
-use soroban_sdk::{panic_with_error, contract, contracterror, contractevent, contractimpl, contracttype, token, Address, Bytes, BytesN, Env, Vec};
+use soroban_sdk::{panic_with_error, contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token, Address, Bytes, BytesN, Env, Symbol, Vec};
 
-pub const VERSION: u32 = 69;
+pub const VERSION: u32 = 70;
+/// The oracle writes one price every 5 minutes; rounds of an oracle series must start and end on such a mark.
+pub const ORACLE_STEP_S: u64 = 300;
 /// Notice period of a withdrawal (seconds), from v6.1. Public (event + view); execution needs only the USER's signature and always pays the user's own wallet.
 pub const WITHDRAW_DELAY_SECS: u64 = 30;
 /// Trading-fee ceiling a market can be created with (basis points of the min(p, 1-p) curve). The fee exponent is fixed at 1.
@@ -108,6 +111,11 @@ pub enum Error {
     ReservedId = 35,
     BadSeries = 36,
     BadRules = 37,
+    /// v7.0: this round is decided by the oracle, not by the resolver.
+    OracleDecides = 38,
+    /// v7.0: the oracle has not published (or no longer has) one of the four prices.
+    NoPrice = 39,
+    BadOracle = 40,
 }
 
 #[contracttype]
@@ -178,6 +186,45 @@ enum Key {
     /// (series, slot, user): the user's shares in the round that lives (or lived) in the slot.
     SlotShares(u32, u32, Address),
     Listed(BytesN<32>),
+    /// v7.0: how the rounds of this series are decided (missing = by the resolver, as before).
+    Oracle(u32),
+}
+
+/// v7.0: rounds of this series compare two coins by the prices of this oracle contract. YES = `yes` had the higher return, NO = `no`, equal = 50/50. Immutable.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OracleRule {
+    pub oracle: Address,
+    pub yes: Symbol,
+    pub no: Symbol,
+}
+/// Interface of the oracle (SEP-40, as published by Reflector).
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Asset {
+    Stellar(Address),
+    Other(Symbol),
+}
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PriceData {
+    pub price: i128,
+    pub timestamp: u64,
+}
+#[contractclient(name = "OracleClient")]
+pub trait PriceOracle {
+    fn price(env: Env, asset: Asset, timestamp: u64) -> Option<PriceData>;
+    fn resolution(env: Env) -> u32;
+}
+/// The four prices a round was decided with, so that everybody can repeat the calculation.
+#[contractevent]
+pub struct DecidedByOracle {
+    #[topic]
+    pub id: BytesN<32>,
+    pub yes_start: i128,
+    pub yes_end: i128,
+    pub no_start: i128,
+    pub no_end: i128,
 }
 
 /// A recurring market (v6.7): e.g. "BTC up or down, every 5 minutes". Everything except `last_start` is immutable, because the rounds derive their rules from it.
@@ -730,6 +777,41 @@ fn finalize_void(env: &Env, id: &BytesN<32>, m: &mut Market, by_resolver: bool) 
     MarketVoided { id: id.clone(), by_resolver }.publish(env);
 }
 
+fn oracle_rule_of(env: &Env, id: &BytesN<32>) -> Option<OracleRule> {
+    let (n, _) = parse_round(id)?;
+    let k = Key::Oracle(n);
+    let r: Option<OracleRule> = env.storage().persistent().get(&k);
+    if r.is_some() { bump(env, &k); }
+    r
+}
+/// Every power of the resolver goes through this check.
+fn not_oracle(env: &Env, id: &BytesN<32>) -> Result<(), Error> {
+    if oracle_rule_of(env, id).is_some() { Err(Error::OracleDecides) } else { Ok(()) }
+}
+/// One price of exactly this moment. Anything else (missing, other time, not positive, the oracle call fails) is "no price", never a guess.
+fn price_at(o: &OracleClient, coin: &Symbol, t: u64) -> Option<i128> {
+    match o.try_price(&Asset::Other(coin.clone()), &t) {
+        Ok(Ok(Some(p))) if p.timestamp == t && p.price > 0 => Some(p.price),
+        _ => None,
+    }
+}
+/// What one YES share pays by the oracle's prices: compares end/start of both coins by cross-multiplying, so nothing is rounded.
+fn oracle_outcome(env: &Env, id: &BytesN<32>, x: &OracleRule, start: u64, end: u64) -> Option<u32> {
+    let o = OracleClient::new(env, &x.oracle);
+    let (ys, ye, ns, ne) = (price_at(&o, &x.yes, start)?, price_at(&o, &x.yes, end)?, price_at(&o, &x.no, start)?, price_at(&o, &x.no, end)?);
+    let (y, n) = (ye.checked_mul(ns)?, ne.checked_mul(ys)?);
+    DecidedByOracle { id: id.clone(), yes_start: ys, yes_end: ye, no_start: ns, no_end: ne }.publish(env);
+    Some(if y > n { PAYOUT_SCALE as u32 } else if y < n { 0 } else { (PAYOUT_SCALE / 2) as u32 })
+}
+/// Writes the result of an open round (same state change as in `resolve_rounds`) and moves its fees into the pool.
+fn finish_round(env: &Env, id: &BytesN<32>, payout_yes: u32) -> Result<(), Error> {
+    let st = get_round(env, id).ok_or(Error::UnknownMarket)?;
+    put_round(env, id, &RoundState(Status::Resolved as u32, payout_yes, st.2, st.3, 0, st.5));
+    sweep_into_pool(env, st.4);
+    MarketResolved { id: id.clone(), payout: Vec::from_array(env, [payout_yes, PAYOUT_SCALE as u32 - payout_yes]) }.publish(env);
+    Ok(())
+}
+
 fn ceil_div(a: i128, b: i128) -> i128 { (a + b - 1) / b }
 fn put_u64(b: &mut Bytes, v: u64) { b.extend_from_slice(&v.to_be_bytes()); }
 
@@ -940,6 +1022,40 @@ impl PmMarket {
         bump(&env, &k);
         Ok(())
     }
+    /// v7.0: registers a series whose rounds are decided by an oracle contract and by nothing else. The admin cannot add, change or remove the rule of an existing series.
+    pub fn create_oracle_series(env: Env, series: u32, rules: Series, rule: OracleRule) -> Result<(), Error> {
+        if rules.first_start % ORACLE_STEP_S != 0 || rules.length_s % ORACLE_STEP_S != 0 || rule.yes == rule.no {
+            return Err(Error::BadOracle);
+        }
+        match OracleClient::new(&env, &rule.oracle).try_resolution() {
+            Ok(Ok(r)) if r as u64 == ORACLE_STEP_S => {}
+            _ => return Err(Error::BadOracle),
+        }
+        Self::create_series(env.clone(), series, rules)?;
+        let k = Key::Oracle(series);
+        env.storage().persistent().set(&k, &rule);
+        bump(&env, &k);
+        Ok(())
+    }
+    pub fn oracle_rule(env: Env, series: u32) -> Option<OracleRule> {
+        env.storage().persistent().get(&Key::Oracle(series))
+    }
+    /// v7.0: ANYONE finishes a traded round of an oracle series after its end. No key, no argument except the round: the contract reads the prices and decides. Returns what one YES share pays (millionths).
+    /// Fails without any change while a price is missing; it can then simply be called again.
+    pub fn finalize_round(env: Env, id: BytesN<32>) -> Result<u32, Error> {
+        let x = oracle_rule_of(&env, &id).ok_or(Error::BadOracle)?;
+        let (_, start) = parse_round(&id).ok_or(Error::UnknownMarket)?;
+        let m = load(&env, &id)?;
+        if m.status != Status::Active {
+            return Err(Error::NotActive);
+        }
+        if env.ledger().timestamp() < m.resolve_not_before {
+            return Err(Error::TooEarly);
+        }
+        let p = oracle_outcome(&env, &id, &x, start, m.resolve_not_before).ok_or(Error::NoPrice)?;
+        finish_round(&env, &id, p)?;
+        Ok(p)
+    }
     /// Stops a series: no round starting after `last_start` can be opened any more. One way only (it can never be raised), and a round that already holds money is not affected.
     pub fn stop_series(env: Env, series: u32, last_start: u64) -> Result<(), Error> {
         let admin: Address = inst(&env, &Key::Admin)?;
@@ -1022,6 +1138,7 @@ impl PmMarket {
             if st.0 != Status::Active as u32 {
                 continue;
             }
+            not_oracle(&env, &x.id)?;
             let m = load(&env, &x.id)?;
             if env.ledger().timestamp() < m.resolve_not_before {
                 return Err(Error::TooEarly);
@@ -1106,6 +1223,7 @@ impl PmMarket {
     pub fn resolve(env: Env, id: BytesN<32>, payout: Vec<u32>) -> Result<(), Error> {
         let r: Address = inst(&env, &Key::Resolver)?;
         r.require_auth();
+        not_oracle(&env, &id)?;
         let mut m = load(&env, &id)?;
         if m.status != Status::Active {
             return Err(Error::NotActive);
@@ -1125,6 +1243,7 @@ impl PmMarket {
     pub fn void_by_resolver(env: Env, id: BytesN<32>) -> Result<(), Error> {
         let r: Address = inst(&env, &Key::Resolver)?;
         r.require_auth();
+        not_oracle(&env, &id)?;
         let mut m = load(&env, &id)?;
         if m.status != Status::Active {
             return Err(Error::NotActive);
@@ -1144,6 +1263,12 @@ impl PmMarket {
         }
         if env.ledger().timestamp() < m.void_after {
             return Err(Error::TooEarly);
+        }
+        // v7.0: a loser cannot turn a decided round into a 50/50 by waiting: while the oracle still has the prices, they decide.
+        if let (Some(x), Some((_, start))) = (oracle_rule_of(&env, &id), parse_round(&id)) {
+            if let Some(p) = oracle_outcome(&env, &id, &x, start, m.resolve_not_before) {
+                return finish_round(&env, &id, p);
+            }
         }
         finalize_void(&env, &id, &mut m, false);
         Ok(())
@@ -1720,3 +1845,5 @@ mod test_trading;
 mod test_series;
 #[cfg(test)]
 mod test_withdraw;
+#[cfg(test)]
+mod test_oracle;

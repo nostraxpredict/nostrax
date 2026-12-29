@@ -5,16 +5,18 @@ Short reasons behind the main choices. Codes such as `D-092`, `F-66` or `Phase 4
 | Decision | Reason |
 |---|---|
 | **Compare two coins** instead of "up or down" | The question stays interesting in falling and flat markets, and one market needs only two well-known prices. |
-| **Average of 60 one-second prices** at the start and at the end | A single price can be pushed for a second. Moving a one-minute average is much harder. |
-| **Percentages compared with whole numbers** (`src/oracle/battle.ts`) | No rounding: the same prices always give the same winner, on every computer. |
-| **Binance decides, Reflector checks** | Binance has one-second prices. Reflector is an independent source on Stellar. If they do not agree, the result is held and nothing is paid. |
+| **Averages over five minutes and ten exchanges** at the start and at the end | A single price can be pushed for a second. Moving a five-minute average over ten exchanges is much harder. |
+| **Percentages compared with whole numbers** (`finalize_round`) | No rounding: the same prices always give the same winner, on every computer. |
+| **The contract reads the oracle itself** (`create_oracle_series`, `finalize_round`) | Nobody has to trust us for a result. Our server only asks for the decision; a stranger can do the same. Rounds of such a series refuse the result key and the admin. |
+| **Rounds start and end on Reflector's five-minute marks** | The contract asks for the price of exactly these two moments, so there is no choice of price or time. |
+| **The page repeats the oracle's calculation** (`src/oracle/window.ts`) | Reflector publishes only every five minutes. Its collector is open source, so the page can show the same number while it builds up: finished minutes exactly, the running one estimated from Binance. In our check of past prices all 132 were identical (`evidence/oracle/reflector-rebuild-1.log`). |
 | **Matching off-chain, settlement on-chain** | An order is answered at once, while the contract still checks both signatures, the prices, the balances and the fee of every trade. |
 | **Trades settled in batches** (`settle_batch`) | Many trades share one transaction, which saves fees and time. |
 | **Separate trading key** | One-tap trading without a wallet pop-up for each order. The key cannot withdraw. |
 | **Rounds by rule** (`create_series`) | A round needs no setup transaction. Its id is computed from the series and its number; storage is used only after the first trade. |
 | **Temporary storage for rounds** | Much cheaper than permanent storage. Rounds are paid automatically within minutes; the storage is kept for 30 days. |
 | **Automatic payout** (`redeem_for`) | Winners do not have to claim. The money can only go to the balance of the share owner. |
-| **Cancel after one hour without a result** | If the operator disappears, anyone can cancel the round and it pays 50/50. |
+| **Cancel after one hour without a result** | If the oracle has no price, anyone can close the round and it pays 50/50. |
 | **Unknown is never treated as failed** (`src/onchain/sdkTransport.ts`) | If the network does not answer after a transaction was sent, the server asks the chain before it does anything else, so a trade cannot be settled twice. |
 | **Two network connections** (`src/onchain/failoverRpc.ts`) | The public Stellar connection is used first, a second provider takes over by itself. |
 | **The bot has no special rights** (`src/beta/bot.ts`) | It uses the same order service, limits and checks as every user, and its result is public. |
