@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import * as D from "./data";
+import { Galaxy } from "./Galaxy";
 import { Browse } from "./Home";
 import { Game, MarketPage, NBA } from "./Market";
 import { Feedback, Leaderboard } from "./Pages";
@@ -76,6 +77,7 @@ function App() {
   const market = { d, r, t, open: openMarket, choose };
   return (
     <>
+      {d.page === "Markets" && <Galaxy />}
       <div className="ui shell">
         <Header d={d} open={openMarket} query={query} setQuery={setQuery} />
       </div>

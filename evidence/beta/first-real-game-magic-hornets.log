@@ -1,0 +1,4 @@
+Read from the contract CBY3ZDDB2QQKLXFPROUOU4LK7IA3LZPAYLZQ4XETTWWMFSOVCKWCFNH5 (Testnet, function `market`, read only) on 2026-12-30 about 03:27 UTC.
+Market: Magic vs. Hornets, id 504d4c49535445441e51542ddb185cd71f1f40da7e1b5edf3eaff6de11464b0a. Real NBA game, test dollars only.
+{"cutoff":1798588800,"locked":"6396200000","maker_fee_bps":0,"market_type":0,"metadata_hash":"504d4c49535445441e51542ddb185cd71f1f40da7e1b5edf3eaff6de11464b0a","paid":"6396200000","payout":[0,1000000],"resolve_not_before":1798599600,"sets":"6396200000","status":2,"taker_fee_bps":200,"void_after":1798779540,"void_payout":[500000,500000]}
+Meaning: status 2 = decided; payout [0, 1000000] = Hornets; locked 639.62 = paid 639.62, nothing left over.

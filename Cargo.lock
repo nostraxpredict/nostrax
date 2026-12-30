@@ -1266,6 +1266,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "market-registry"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1393,10 +1401,137 @@ dependencies = [
 ]
 
 [[package]]
+name = "pm-exchange"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-exchange-v61"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-exchange-v62"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-exchange-v63"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-exchange-v64"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-exchange-v65"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-exchange-v66x"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-exchange-v67"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-exchange-v68"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-exchange-v69"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "pm-exchange-v70"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-exchange-v8"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "sha2",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-exchange-v9"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-exchange-wallet"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "proptest",
+ "sha2",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "pm-market"
+version = "0.1.0"
+dependencies = [
  "proptest",
  "soroban-sdk",
 ]

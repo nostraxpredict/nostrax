@@ -2657,3 +2657,43 @@
     bottom: calc(68px + env(safe-area-inset-bottom));
   }
 }
+/* the galaxy behind the home page */
+.galaxy {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+}
+.galaxy + .ui header {
+  background: #0f0f0fc4;
+  backdrop-filter: blur(14px);
+}
+.galaxy ~ .ui footer {
+  color: #c9c9c9;
+}
+.galaxy ~ .ui .card,
+.galaxy ~ .ui .focusMarket {
+  background: #0d0d12a8;
+  border-color: #ffffff2b;
+}
+.galaxy ~ .ui .card:hover {
+  border-color: #fdda2480;
+}
+.galaxy ~ .ui .card .actions button {
+  background: #ffffff1c;
+}
+.galaxy ~ .ui .focusMarket .actions button:not(:first-child) {
+  background: #ffffff26;
+}
+.galaxy ~ .ui .card .actions button:hover,
+.galaxy ~ .ui .focusMarket .actions button:not(:first-child):hover {
+  background: #ffffff38;
+}
+.galaxy ~ .ui .focusMarket :is(small, .muted, .axis),
+.galaxy ~ .ui .tileFoot {
+  color: #c4c4cc;
+}
