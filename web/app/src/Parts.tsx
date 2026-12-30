@@ -7,7 +7,7 @@ export type Open = (key: string, coin?: D.Coin) => void;
 export function Badge({ label, name, big }: { label: string; name?: string; big?: boolean }) {
   const t = team(label, name);
   return (
-    <span className={"badge " + (big ? "big" : "")} style={{ background: t.color }} aria-hidden="true">
+    <span className={"badge " + (big ? "big" : "")} style={{ background: t.color, borderColor: t.edge }} aria-hidden="true">
       {t.code}
     </span>
   );

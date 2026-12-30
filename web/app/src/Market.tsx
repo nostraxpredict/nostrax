@@ -364,7 +364,7 @@ const Odd = ({ c, t, r, pick }: { c: D.Coin; t: TicketState; r: D.View; pick: (c
   const label = D.name(c),
     price = r.status === "LIVE" ? D.quote(c, "Buy") : null;
   return (
-    <button className={"odd " + (t.coin === c ? "chosen" : "")} style={{ background: team(label).color }} disabled={r.status !== "LIVE"} onClick={() => pick(c)}>
+    <button className={"odd " + (t.coin === c ? "chosen" : "")} style={{ background: team(label).color, borderColor: team(label).edge }} disabled={r.status !== "LIVE"} onClick={() => pick(c)}>
       <span>{label}</span> <b>{price ? D.cents(price) : D.blank}</b>
     </button>
   );

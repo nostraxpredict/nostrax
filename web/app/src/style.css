@@ -2709,3 +2709,13 @@
   font-weight: 600;
   padding: 4px 8px;
 }
+/* both colours of the team: box and edge; the faint outer line keeps black edges visible on the dark page */
+.ui .badge,
+.ui .odd {
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+.ui .scoreboard .badge.big {
+  border-width: 3px;
+}
