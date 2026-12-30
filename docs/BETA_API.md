@@ -48,7 +48,7 @@ Returning users: `await api.unlock(w)` before the first order. The trading key s
 |---|---|
 | `GET /api/market?market={key}` | without `market`: the first one. Rounds: current and next two rounds with book, chart of the current round, volume, last trades |
 | `GET /api/rounds/{id}/chart` | chart of any round, one point every 2 s: `t`, `YES`, `NO` (returns), `chance` (of the `YES` side, 0..1 or null). The line is the expected final average as known so far (an estimate while the round runs); a finished round ends at the official result of the oracle. Missing odds of old rounds come from the real trades; `null` = nobody had traded yet |
-| `GET /api/market?market={key}` for sports and politics | one entry in `rounds`; `event.open` (new trades possible), `event.winner` once it is paid; no prices |
+| `GET /api/market?market={key}` for sports and politics | one entry in `rounds`; `event.open` (new trades possible), `event.winner` once it is paid; no prices. NBA after the start: `event.game` (`live`, `finished`, `period`, `score` in the order of the two sides; null = not known; for display only, it decides nothing) and `event.payoutFromS` (earliest time of the payout). In `/api/config` a started game has `playing` until it is paid out and `recent` for a day |
 | `GET /api/rounds?market={key}&limit=24` | finished rounds: winner, returns, volume |
 | `GET /api/rounds/{id}/proof` | the oracle prices of a result and the calculation; `resultTx` in `/api/rounds` is the Stellar transaction in which the contract decided |
 | `GET /api/leaderboard?period=day\|week\|all` | rank, username, pnl, rounds, wins, traded |

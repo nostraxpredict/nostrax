@@ -6,7 +6,9 @@ import { auth, onAuth } from "./auth";
 
 /** the two sides of a market; their names are in `market.names` */
 export type Coin = "YES" | "NO";
-export type Market = { key: string; title: string; question: string; names: [string, string]; rule: string; /** the two coins of a 5-minute market */ pair?: [string, string]; /** sports and politics: one market instead of rounds */ kind?: "rounds" | "event"; group?: "sports" | "politics"; id?: string; /** new trades are possible */ open?: boolean; listed?: boolean; endS?: number };
+export type Market = { key: string; title: string; question: string; names: [string, string]; rule: string; /** the two coins of a 5-minute market */ pair?: [string, string]; /** sports and politics: one market instead of rounds */ kind?: "rounds" | "event"; group?: "sports" | "politics"; id?: string; /** new trades are possible */ open?: boolean; /** a game that has started and is not paid out yet */ playing?: boolean; /** a game that started within the last day */ recent?: boolean; listed?: boolean; endS?: number };
+/** the score of a game, in the order of the two sides */
+export type Score = { live: boolean; finished: boolean; period: string | null; score: [number, number] | null };
 export type Status = "UPCOMING" | "LIVE" | "CLOSING" | "ENDED";
 export type Winner = Coin | "TIE";
 export type Point = { time: number; YES: number; NO: number; YESchance: number | null; NOchance: number | null };
@@ -22,7 +24,7 @@ export type Round = {
   /** the Stellar transaction in which the contract decided the round; none if nobody traded */
   resultTx?: string | null;
   /** sports and politics only: what the server says about trading */
-  event?: { open: boolean };
+  event?: { open: boolean; game: Score | null; payoutFrom: number | null };
 };
 export type Level = { price: number; shares: number };
 export type Order = Level & { coin: Coin; side: string; id: string; roundId: string; market: string; start: number };
@@ -75,8 +77,10 @@ export let markets: Market[] = [
 const pathNow = () => location.pathname.replace(/(.)\/+$/, "$1");
 export const pathOf = (key: string) => "/" + key;
 export let market: Market = markets.find((m) => pathOf(m.key) === pathNow()) ?? markets[0]!;
-/** the markets of the menu: finished games are only kept for the names in the portfolio */
-export const menu = () => markets.filter((m) => !isEvent(m) || m.open || m.key === market.key);
+/** the markets of the menu, with the games being played; finished games are only kept for the names in the portfolio and on the NBA page */
+export const menu = () => markets.filter((m) => !isEvent(m) || m.open || m.playing || m.key === market.key);
+/** the games of the last day, newest first */
+export const recentGames = () => markets.filter((m) => m.recent).sort((a, b) => (b.endS ?? 0) - (a.endS ?? 0));
 const marketOf = (key: string) => markets.find((m) => m.key === key) ?? market;
 export const titleOf = (key: string) => marketOf(key).title;
 export const isEvent = (m = market) => m.kind === "event";
@@ -217,6 +221,8 @@ function setPrice(at: number, p: ApiPrice) {
       { time: at, YES: p.returns.YES, NO: p.returns.NO, YESchance: percent(live.YES.chance), NOchance: percent(live.NO.chance) },
     ];
 }
+type ApiEvent = { open: boolean; winner: Winner | null; game?: Score | null; payoutFromS?: number };
+const gameOf = (e: ApiEvent) => ({ open: e.open, game: e.game ?? null, payoutFrom: e.payoutFromS ? e.payoutFromS * 1000 : null });
 async function loadMarket() {
   const key = market.key,
     m = await api.get("/api/market?market=" + key);
@@ -226,7 +232,7 @@ async function loadMarket() {
     ...nothing(r.startS * 1000),
     end: r.endS * 1000,
     id: r.id,
-    ...(m.event ? { event: { open: m.event.open }, winner: m.event.winner } : {}),
+    ...(m.event ? { event: gameOf(m.event), winner: m.event.winner } : {}),
     startPrice: r.startPrices?.YES ?? null,
   }));
   const fresh = list[0]!.id !== current.id;
@@ -243,7 +249,7 @@ async function loadMarket() {
     .map(trade);
 }
 // ---- the cards of the home page
-export type Card = { id: string; start: number; end: number; open: boolean; winner: Winner | null; volume: number; ask: Record<Coin, number | null>; chance: Record<Coin, number | null>; returns: Record<Coin, number> | null; startPrice: number | null; chart: Point[] };
+export type Card = { id: string; start: number; end: number; open: boolean; winner: Winner | null; volume: number; ask: Record<Coin, number | null>; chance: Record<Coin, number | null>; returns: Record<Coin, number> | null; startPrice: number | null; chart: Point[]; game: Score | null; payoutFrom: number | null };
 const cards = new Map<string, Card>();
 type CardBook = ApiBook & { chance?: Record<Coin, number> | null };
 const asksOf = (b: CardBook | null) => ({ YES: b?.asks[0]?.price ?? null, NO: b?.bids[0] ? 1 - b.bids[0].price : null });
@@ -255,7 +261,7 @@ async function loadCard(key: string) {
     id: r.id,
     start: r.startS * 1000,
     end: r.endS * 1000,
-    open: m.event ? m.event.open : true,
+    ...(m.event ? gameOf(m.event) : { open: true, game: null, payoutFrom: null }),
     winner: m.event?.winner ?? null,
     volume: n(m.volume),
     ask: asksOf(r.book),
@@ -266,7 +272,7 @@ async function loadCard(key: string) {
   });
 }
 /** one market that does not answer must not empty the others */
-const loadCards = () => Promise.allSettled(menu().map((m) => loadCard(m.key)));
+const loadCards = () => Promise.allSettled([...new Set([...menu(), ...(pageNow() === "NBA" ? recentGames() : [])])].map((m) => loadCard(m.key)));
 const cardsSoon = soon(loadCards, 150);
 /** every page that shows prices of several markets */
 const isHome = () => !["Portfolio", "Leaderboard"].includes(pageNow());
@@ -278,6 +284,20 @@ export const teamNames = (m: Market): [string, string] => {
   const t = m.title.split(/ vs\.? /i);
   return t.length === 2 ? [t[0]!, t[1]!] : m.names;
 };
+const periodNames: Record<string, string> = { HT: "Halftime", HALFTIME: "Halftime", VFT: "Final", FT: "Final" };
+/** where a game stands after its start; `r` is a card or the shown market */
+export function gameState(r: { end: number; volume: number; winner: Winner | null; game: Score | null; payoutFrom: number | null }) {
+  const g = r.game,
+    over = !!r.winner || !!g?.finished,
+    waiting = !over && !g?.live && !g?.score,
+    p = g?.period?.toUpperCase() ?? "";
+  return {
+    score: g?.score ?? null,
+    live: !over && !waiting,
+    label: over ? "Final" : waiting ? (serverNow() < r.end ? "Starting" : "Started") : "Live" + (p ? " · " + (periodNames[p] ?? p) : ""),
+    note: r.winner ? "Paid out" : over && !r.volume ? "Nobody traded this game" : r.payoutFrom && r.volume ? (serverNow() < r.payoutFrom ? "Pays out after " + time(r.payoutFrom) : over ? "Payout is on its way" : "Pays out after the game") : "Trading closed at the start",
+  };
+}
 /** what a card shows right now */
 export function cardOf(m: Market) {
   const c = cards.get(m.key);
@@ -616,6 +636,7 @@ export function begin() {
   }, 1000);
   setInterval(() => {
     marketSoon();
+    if (markets.some((m) => m.playing)) quiet(loadMarkets)();
     if (isHome()) cardsSoon();
   }, 15_000);
   let seen: string | null = null;

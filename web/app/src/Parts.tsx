@@ -116,6 +116,13 @@ export function Actions({ m, open }: { m: D.Market; open: Open }) {
     </div>
   );
 }
+/** "● Live · Q3", "Final" */
+export const GameLabel = ({ g }: { g: { live: boolean; label: string } }) => (
+  <span className={"gameLabel" + (g.live ? " on" : "")}>
+    {g.live && "● "}
+    {g.label}
+  </span>
+);
 export function Title({ m, open, children }: { m: D.Market; open: Open; children?: ReactNode }) {
   return (
     <a

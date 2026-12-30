@@ -11,7 +11,7 @@ export function Feedback({ d }: { d: D.Demo }) {
 export function Activity({ rows }: { rows: D.Trade[] }) {
   return (
     <>
-      {!rows.length && <small>No trades yet</small>}
+      {!rows.length && <small>No recent trades</small>}
       {rows.map((t) => (
         <div className="activity-row" key={t.id}>
           <b>

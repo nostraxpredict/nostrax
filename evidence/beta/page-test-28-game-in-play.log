@@ -1,0 +1,135 @@
+Booting VM for replica 1
+ok   home: a card with prices for every market 5 markets
+ok   home: the large cards say who decides
+ok   home: the large cards show charts 2 lines
+ok   home: the clock runs
+ok   home: a side opens its market with that side chosen
+ok   home: back returns to the cards
+ok   home: the card itself opens its market
+ok   home: the logo leads home
+ok   home: back from the leaderboard leads home
+ok   page Cryptocurrency
+ok   page NBA
+ok   page Politics
+ok   search finds a market
+ok   and opens it
+ok   watchlist keeps a bookmark
+ok   home: explanation names both ways of deciding
+ok   home: fits on a phone width 390
+ok   home: fits on a tablet width 820
+ok   phone btc fits width 390
+ok   phone btc: the buy panel is visible
+ok   desk btc fits width 1280
+ok   desk btc: the buy panel is visible
+ok   desk btc-sol fits width 1280
+ok   desk btc-sol: the buy panel is visible
+ok   phone btc-sol fits width 390
+ok   phone btc-sol: the buy panel is visible
+ok   phone nba fits width 390
+ok   desk nba fits width 1280
+ok   desk nba: the buy panel is visible
+ok   phone nba: the buy panel is visible
+ok   desk politics fits width 1280
+ok   phone politics fits width 390
+ok   desk politics: the buy panel is visible
+ok   desk politics: the data source is not named
+ok   phone politics: the buy panel is visible
+ok   phone politics: the data source is not named
+ok   phone playing-BKN-POR fits width 390
+ok   phone playing-BKN-POR: shows where the game stands /
+Log in
+Trending
+Cryptocurrency
+NBA
+Politics
+More
+Sports　·　NBA
+Nets vs. Trail Blazers
+BKN
+Brooklyn Nets
+POR
+Portland Trail Blazers
+117 – 123
+● Live · Q4
+Trading closed at the start
+$0.00 Vol.
+Trading
+ok   phone playing-BKN-POR: the data source is not named
+ok   desk playing-BKN-POR fits width 1280
+ok   desk playing-BKN-POR: shows where the game stands Testnet
+/
+How it works
+Log in
+Trending
+Cryptocurrency
+NBA
+Politics
+More
+●
+All NBA games
+Game markets
+BKN – POR
+HOU – LAL
+NOP – DET
+Sports　·　NBA
+Nets vs. Trail Blazers
+BKN
+Brooklyn Nets
+POR
+Portland Tr
+ok   desk playing-BKN-POR: the data source is not named
+ok   phone playing-HOU-LAL fits width 390
+ok   phone playing-HOU-LAL: shows where the game stands /
+Log in
+Trending
+Cryptocurrency
+NBA
+Politics
+More
+Sports　·　NBA
+Rockets vs. Lakers
+HOU
+Houston Rockets
+LAL
+Los Angeles Lakers
+67 – 80
+● Live · Q3
+Pays out after 6:30 AM
+$399.99 Vol.
+Trading ended when
+ok   phone playing-HOU-LAL: the data source is not named
+ok   phone sports fits width 390
+ok   phone sports: the buy panel is visible
+ok   phone sports: the data source is not named
+ok   desk playing-HOU-LAL fits width 1280
+ok   desk playing-HOU-LAL: shows where the game stands Testnet
+/
+How it works
+Log in
+Trending
+Cryptocurrency
+NBA
+Politics
+More
+●
+All NBA games
+Game markets
+BKN – POR
+HOU – LAL
+NOP – DET
+Sports　·　NBA
+Rockets vs. Lakers
+HOU
+Houston Rockets
+LAL
+Los Angeles L
+ok   desk playing-HOU-LAL: the data source is not named
+ok   phone leaderboard fits width 390
+ok   desk sports fits width 1280
+ok   desk sports: the buy panel is visible
+ok   desk sports: the data source is not named
+ok   phone portfolio fits width 390
+ok   desk leaderboard fits width 1280
+ok   desk portfolio fits width 1280
+ok   no errors inside the page
+PAGE TEST END: 59 ok, 0 failed (PREVIEW, home page only)

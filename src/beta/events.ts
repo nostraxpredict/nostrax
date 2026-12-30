@@ -11,6 +11,14 @@ const DAY = 86_400, secs = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 const SENSITIVE = /\b(die|dies|dead|death|killed?|assassinat\w*|war|attack\w*|strikes?|invade\w*|invasion|nuclear|bomb\w*|missile\w*|terror\w*|hostage\w*|ceasefire|genocide|ill|illness|health|cancer|hospital\w*|suicide|arrest\w*|rape\w*|abus\w*|shooting)\b/i;
 /** middle of the provider's best offers for the first side; null = no two-sided price that is close enough together */
 export function reference(cat: ProviderCategory | null | undefined, providerMarketId: string, maxGap = 0.1): number | null { const m = cat?.markets.find((x) => String(x.id) === providerMarketId); const o = m?.outcomes.find((x) => x.indexSet === 1) as { bestBid?: { price?: number } | null; bestAsk?: { price?: number } | null } | undefined, b = o?.bestBid?.price, a = o?.bestAsk?.price; return typeof a === 'number' && typeof b === 'number' && b > 0 && a < 1 && a > b && a - b <= maxGap ? (a + b) / 2 : null; }
+/** The score of a game as our data source reports it, in the order of the market's two sides. For display only: a result is decided by src/resolver/evaluate.ts alone. */
+export interface GameScore { live: boolean; finished: boolean; period: string | null; score: [number, number] | null }
+export function gameScore(cat: ProviderCategory | null | undefined, spec: MarketSpec): GameScore | null {
+  const b = (cat?.variantDetails as { sports?: { scoreboard?: { isLive?: unknown; finished?: unknown; period?: unknown; score?: { teamId?: unknown; score?: unknown }[] | null } | null } } | null | undefined)?.sports?.scoreboard; if (!b || typeof b !== 'object') return null;
+  const teams = (spec.details['teams'] ?? []) as { abbreviation: string; providerTeamId: string; scoreTeamId?: string }[], rows = Array.isArray(b.score) ? b.score : [];
+  const of = (i: 0 | 1): number | null => { const abbr = String((spec.outcomes[i]?.ref as { team?: string } | undefined)?.team), t = teams.find((x) => x.abbreviation === abbr), v = t && rows.find((r) => String(r.teamId) === (t.scoreTeamId ?? t.providerTeamId))?.score; return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null; };
+  const y = of(0), n = of(1); return { live: b.isLive === true && b.finished !== true, finished: b.finished === true, period: typeof b.period === 'string' && /^[\w ./:-]{1,12}$/.test(b.period) ? b.period : null, score: y === null || n === null ? null : [y, n] };
+}
 export function describe(e: StoredEvent): EventMarket {
   const s = e.spec, sports = s.category === 'SPORTS', names = [s.outcomes[0]!.label, s.outcomes[1]!.label] as const; const at = (t: string) => `${new Date(t).toUTCString().slice(5, 22)} UTC`;
   const decided = 'This result is NOT read from an oracle by the contract. Our server checks it and records it on Stellar with our own key. The contract then pays out; nobody can change a recorded result.';
@@ -32,6 +40,10 @@ export class EventDesk {
   private async read(slug: string): Promise<ProviderCategory> { const x = await this.c.provider.category(slug); this.seen.set(slug, { at: this.now(), c: x }); return x; }
   /** price of the first side at the provider, or null when it is older than `maxAgeS`, missing or too vague */
   ref(e: EventMarket, maxAgeS = 90): number | null { const s = this.seen.get(e.spec.providerCategorySlug); return s && this.now() - s.at <= maxAgeS * 1000 ? reference(s.c, e.spec.providerMarketId) : null; }
+  /** last known score of a game; null when there is none */
+  score(e: EventMarket): GameScore | null { return gameScore(this.seen.get(e.spec.providerCategorySlug)?.c, e.spec); }
+  /** games of the last day whose score may still change (or is not known since a restart) */
+  private started(): EventMarket[] { const t = this.now() / 1000; return [...this.mine.values()].filter((e) => e.group === 'sports' && t >= e.cutoffS && t < e.cutoffS + DAY && !this.score(e)?.finished); }
   /** the market of a group in which new trades are possible */
   open(g: Group): EventMarket | null { let best: EventMarket | null = null; for (const e of this.mine.values()) if (e.group === g && this.c.app.eventOpen(e) && (!best || e.listedS > best.listedS)) best = e; return best; }
   private take(x: StoredEvent): EventMarket { const e = describe(x); this.mine.set(e.id, e); this.c.app.addEvent(e); this.runner.add({ id: e.id, spec: e.spec, metadataHash: metadataHash(e.spec), cutoffS: e.cutoffS, resolveNotBeforeS: e.rules.resolveNotBefore, voidAfterS: e.voidAfterS }); return e; }
@@ -39,7 +51,7 @@ export class EventDesk {
   async load(): Promise<void> { for (const x of await this.c.store.loadEvents()) this.take(x); }
   start(): void { const every = (ms: number, f: () => Promise<unknown>) => { const g = () => void f().catch((e) => log('warn', `events: ${redact(e).slice(0, 200)}`)); g(); this.timers.push(setInterval(g, ms)); }; every(60_000, () => this.list()); every((this.c.pollS ?? 20) * 1000, () => this.poll()); this.runner.start(5000); }
   stop(): void { for (const t of this.timers) clearInterval(t); this.runner.stop(); }
-  async poll(): Promise<void> { const slugs = new Set<string>(); for (const g of this.c.groups) { const e = this.open(g); if (e) slugs.add(e.spec.providerCategorySlug); } await Promise.all([...slugs].map((s) => this.read(s).catch(() => undefined))); }
+  async poll(): Promise<void> { const slugs = new Set<string>(); for (const g of this.c.groups) { const e = this.open(g); if (e) slugs.add(e.spec.providerCategorySlug); } for (const e of this.started()) { const at = this.seen.get(e.spec.providerCategorySlug)?.at ?? 0, late = this.now() / 1000 > e.cutoffS + 6 * 3600; if (this.now() - at >= (late ? 600_000 : 15_000)) slugs.add(e.spec.providerCategorySlug); } await Promise.all([...slugs].map((s) => this.read(s).catch(() => undefined))); }
   /** lists the next market of every group that has none */
   async list(): Promise<void> {
     if (this.busy) return; this.busy = true; try { for (const g of this.c.groups) { if (this.open(g)) continue; const nowS = Math.floor(this.now() / 1000), cats = await this.c.provider.open(g), all = candidates(g, cats, nowS, this.c.league ?? ((s) => s.details['league'] === 'NBA')); const pin = this.c.pin?.[g]; let pick = all.find((x) => !this.used(x.spec) && (!pin || x.spec.providerMarketId === pin)) ?? null;

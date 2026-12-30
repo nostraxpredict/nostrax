@@ -2,22 +2,23 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, SlidersHorizontal, X } from "lucide-react";
 import * as D from "./data";
 import { MarketPlot } from "./Plot";
-import { Actions, Badge, Mark, Menu, Save, Title, kindOf, percentOf, type Open } from "./Parts";
+import { Actions, Badge, GameLabel, Mark, Menu, Save, Title, kindOf, percentOf, type Open } from "./Parts";
 import { Feedback } from "./Pages";
 import { team } from "./teams";
 
 function Card({ m, open }: { m: D.Market; open: Open }) {
   const c = D.cardOf(m),
-    names = D.teamNames(m);
+    names = D.teamNames(m),
+    g = m.playing && c && !c.open ? D.gameState(c) : null;
   return (
-    <article className="panel card market-tile">
+    <article className={"panel card market-tile" + (m.playing ? " playing" : "")}>
       {m.group === "sports" ? (
         <div className="teams">
           {D.coins.map((s, i) => (
             <div key={s}>
               <Badge label={m.names[i]!} name={names[i]} />
               <h3>{i ? team(m.names[1], names[1]).name : <Title m={m} open={open}>{team(m.names[0], names[0]).name}</Title>}</h3>
-              <b>{percentOf(c?.chance[s])}</b>
+              <b>{g ? (g.score?.[i] ?? D.blank) : percentOf(c?.chance[s])}</b>
             </div>
           ))}
         </div>
@@ -37,11 +38,12 @@ function Card({ m, open }: { m: D.Market; open: Open }) {
           </div>
         </div>
       )}
-      <Actions m={m} open={open} />
+      {m.playing ? <p className="gameNote">{g?.note ?? "Loading…"}</p> : <Actions m={m} open={open} />}
       <div className="tileFoot">
         {!D.isEvent(m) && <strong>● LIVE</strong>}
+        {g && <GameLabel g={g} />}
         <span>{c ? D.money(c.volume) : D.blank} Vol</span>
-        <span className="tile-time">{!c ? D.blank : c.closing ? (D.isEvent(m) ? "Trading ended" : "Closing " + c.clock) : (m.group === "sports" ? "Starts in " : "") + c.clock}</span>
+        <span className="tile-time">{g ? "" : !c ? D.blank : c.closing ? (D.isEvent(m) ? "Trading ended" : "Closing " + c.clock) : (m.group === "sports" ? "Starts in " : "") + c.clock}</span>
         <Save m={m} />
       </div>
     </article>
@@ -52,11 +54,16 @@ function Spotlight({ list, open }: { list: D.Market[]; open: Open }) {
   const [n, set] = useState(0);
   const m = list[n % list.length]!,
     c = D.cardOf(m),
-    event = D.isEvent(m);
+    event = D.isEvent(m),
+    g = m.playing && c && !c.open ? D.gameState(c) : null;
   const lead = c && c.chance.NO !== null && c.chance.YES !== null && c.chance.NO > c.chance.YES ? 1 : 0,
     names = m.group === "sports" ? D.teamNames(m) : m.names;
   const main = !c
     ? D.blank
+    : g
+    ? g.score
+      ? g.score[0] + " – " + g.score[1]
+      : "vs"
     : event
       ? c.chance.YES === null
         ? D.blank
@@ -95,13 +102,13 @@ function Spotlight({ list, open }: { list: D.Market[]; open: Open }) {
           <b>{main}</b>
         </div>
         <div>
-          <small>{m.group === "sports" ? "Starts in" : "Time left"}</small>
-          <b>{c ? c.clock : D.blank}</b>
+          <small>{g ? "Game" : m.group === "sports" ? "Starts in" : "Time left"}</small>
+          <b>{g ? <GameLabel g={g} /> : c ? c.clock : D.blank}</b>
         </div>
       </div>
       <MarketPlot m={m} chart={c?.chart ?? []} startPrice={c?.startPrice ?? null} returns={c?.returns} empty={c ? "Waiting for the first prices of this round" : "Loading…"} />
-      <Actions m={m} open={open} />
-      <p className="decides">{!event ? "Live estimate, Reflector decides" : m.group === "sports" ? "Pays out after the game" : "Pays out once the answer is known"}</p>
+      {!m.playing && <Actions m={m} open={open} />}
+      <p className="decides">{g ? "Odds before the game · " + g.note : !event ? "Live estimate, Reflector decides" : m.group === "sports" ? "Pays out after the game" : "Pays out once the answer is known"}</p>
     </article>
   );
 }
@@ -129,7 +136,7 @@ export function Browse({ d, open, query, clear }: { d: D.Demo; open: Open; query
     [events, showEvents] = useState(false);
   const all = D.menu(),
     crypto = all.filter((m) => !D.isEvent(m)),
-    other = all.filter((m) => D.isEvent(m)),
+    other = all.filter((m) => D.isEvent(m)).sort((a, b) => Number(!!b.playing) - Number(!!a.playing) || (a.playing ? (b.endS ?? 0) - (a.endS ?? 0) : 0)), // the game being played comes first
     home = d.page === "Markets" && !query;
   const text = query.toLowerCase().trim();
   const list = all.filter(
