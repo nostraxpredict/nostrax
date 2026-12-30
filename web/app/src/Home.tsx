@@ -9,7 +9,7 @@ import { team } from "./teams";
 function Card({ m, open }: { m: D.Market; open: Open }) {
   const c = D.cardOf(m),
     names = D.teamNames(m),
-    g = m.playing && c && !c.open ? D.gameState(c) : null;
+    g = m.playing && c ? D.gameState(c) : null;
   return (
     <article className={"panel card market-tile" + (m.playing ? " playing" : "")}>
       {m.group === "sports" ? (
@@ -38,7 +38,7 @@ function Card({ m, open }: { m: D.Market; open: Open }) {
           </div>
         </div>
       )}
-      {m.playing ? <p className="gameNote">{g?.note ?? "Loading…"}</p> : <Actions m={m} open={open} />}
+      {m.playing && !c?.open ? <p className="gameNote">{g?.note ?? "Loading…"}</p> : <Actions m={m} open={open} />}
       <div className="tileFoot">
         {!D.isEvent(m) && <strong>● LIVE</strong>}
         {g && <GameLabel g={g} />}
@@ -55,7 +55,7 @@ function Spotlight({ list, open }: { list: D.Market[]; open: Open }) {
   const m = list[n % list.length]!,
     c = D.cardOf(m),
     event = D.isEvent(m),
-    g = m.playing && c && !c.open ? D.gameState(c) : null;
+    g = m.playing && c ? D.gameState(c) : null;
   const lead = c && c.chance.NO !== null && c.chance.YES !== null && c.chance.NO > c.chance.YES ? 1 : 0,
     names = m.group === "sports" ? D.teamNames(m) : m.names;
   const main = !c
@@ -107,8 +107,8 @@ function Spotlight({ list, open }: { list: D.Market[]; open: Open }) {
         </div>
       </div>
       <MarketPlot m={m} chart={c?.chart ?? []} startPrice={c?.startPrice ?? null} returns={c?.returns} empty={c ? "Waiting for the first prices of this round" : "Loading…"} />
-      {!m.playing && <Actions m={m} open={open} />}
-      <p className="decides">{g ? "Odds before the game · " + g.note : !event ? "Live estimate, Reflector decides" : m.group === "sports" ? "Pays out after the game" : "Pays out once the answer is known"}</p>
+      {(!m.playing || c?.open) && <Actions m={m} open={open} />}
+      <p className="decides">{g ? (c!.inGame ? "" : "Odds before the game · ") + g.note : !event ? "Live estimate, Reflector decides" : m.group === "sports" ? "Pays out after the game" : "Pays out once the answer is known"}</p>
     </article>
   );
 }

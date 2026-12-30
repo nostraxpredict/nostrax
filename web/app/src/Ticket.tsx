@@ -216,6 +216,7 @@ export function Ticket({ d, r, t }: { d: D.Demo; r: D.View; t: TicketState }) {
           </button>
         </div>
       )}
+      {!!r.event?.hold && !r.block && <p className="holdNote">The game is on: an order that trades at once waits {r.event.hold / 1000} seconds. If the price moves away in that time, nothing is bought.</p>}
       <div className="trade-feedback" role="status">
         {r.block || (mode !== D.tap ? (d.signed ? a.error : "") : D.book[coin].asks.length ? "" : "No offers right now")}
       </div>

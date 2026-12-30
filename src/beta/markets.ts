@@ -1,7 +1,7 @@
 // The round markets of the beta: each is one series of back-to-back 5-minute rounds on the same contract, decided by the contract from the prices of the Reflector oracle.
 import { createHash } from 'node:crypto'; import { slotOf } from '../oracle/series.js'; import type { Coin, Pair } from '../oracle/coins.js'; import type { ListedRules } from '../market/listed.js'; import type { MarketSpec } from '../market/model.js';
 /** what the page needs of every market */ export interface Shown { key: string; title: string; question: string; /** what the two sides are called */ names: readonly [string, string]; rule: string }
-/** sports or politics: one market with its own rules (src/beta/events.ts) */ export interface EventMarket extends Shown { kind: 'event'; group: 'sports' | 'politics'; id: string; spec: MarketSpec; rules: ListedRules; listedS: number; cutoffS: number; voidAfterS: number }
+/** sports or politics: one market with its own rules (src/beta/events.ts) */ export interface EventMarket extends Shown { kind: 'event'; group: 'sports' | 'politics'; id: string; spec: MarketSpec; rules: ListedRules; listedS: number; cutoffS: number; voidAfterS: number; /** sports: when the game starts */ gameStartS?: number; /** trading goes on during the game */ inGame?: boolean }
 export type AnyMarket = Market | EventMarket; export const isEvent = (m: AnyMarket): m is EventMarket => 'kind' in m;
 export interface Market extends Shown { series: number; firstStartS: number; /** [YES wins, NO wins] */ pair: Pair; /** the contract our contract asks for prices */ oracle: string }
 const COINS: readonly Coin[] = ['BTC', 'ETH', 'SOL', 'USD']; const FULL: Record<Coin, string> = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', USD: 'US dollar' };

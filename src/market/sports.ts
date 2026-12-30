@@ -3,10 +3,15 @@ import { onchainParams } from '../onchain/params.js'; import type { MarketSpec }
 const DAY = 86_400;
 /** Temporary storage must outlive the last deadline by 30 days and the contract caps a lifetime at 170 days: markets that end later than this use permanent storage. */
 export const MAX_TEMP_HORIZON_S = 120 * DAY;
+/** Trading during the game. The spec keeps the start time; `details.inGame` (part of the fingerprint) says until when trades are possible at the latest and from when a result may be recorded. Contract v6.9 and later: a result ends trading before the cutoff. */
+export interface InGame { untilS: number; resultFromS: number }
+export const inGameOf = (s: MarketSpec): InGame | null => { const x = s.details['inGame'] as Partial<InGame> | undefined; return s.category === 'SPORTS' && x && Number.isInteger(x.untilS) && Number.isInteger(x.resultFromS) ? (x as InGame) : null; };
+/** null when the no-result date of the game leaves no room for it */
+export function withInGame(spec: MarketSpec, tradeS = 5 * 3600, resultAfterS = 5400): MarketSpec | null { const start = Date.parse(spec.timing.tradingCutoff) / 1000, end = Date.parse(spec.timing.noResultDeadline ?? '') / 1000; if (spec.category !== 'SPORTS' || !(start + tradeS + 3600 < end) || resultAfterS >= tradeS) return null; return { ...spec, details: { ...spec.details, inGame: { untilS: start + tradeS, resultFromS: start + resultAfterS } } }; }
 export function rulesFromSpec(spec: MarketSpec, nowS: number, fees: { takerBps: number; makerBps: number } = { takerBps: 200, makerBps: 0 }): { id: string; rules: ListedRules } {
-  if (spec.outcomes.length !== 2) throw new Error('only two-outcome markets can be listed'); const p = onchainParams(spec); const delay = p.voidAfter - p.tradingCutoff;
+  if (spec.outcomes.length !== 2) throw new Error('only two-outcome markets can be listed'); const p = onchainParams(spec), g = inGameOf(spec); if (g && !(g.untilS > p.tradingCutoff && g.untilS < p.voidAfter && g.resultFromS > p.tradingCutoff && g.resultFromS < g.untilS)) throw new Error('times of the trading during the game do not fit'); const delay = p.voidAfter - (g?.untilS ?? p.tradingCutoff);
   const temporary = spec.category === 'SPORTS' && p.voidAfter - nowS <= MAX_TEMP_HORIZON_S && delay <= 60 * DAY; if (delay > 400 * DAY) throw new Error('the void deadline is more than 400 days after the cutoff');
-  const rules: ListedRules = { metadataHash: p.metadataHash, marketType: p.marketType, cutoff: p.tradingCutoff, resolveNotBefore: p.resolveNotBefore, voidAfter: p.voidAfter, voidPayoutYes: p.voidPayout[0]!, takerFeeBps: fees.takerBps, makerFeeBps: fees.makerBps, keepDays: temporary ? 30 : 0 }; return { id: listedId(rules), rules };
+  const rules: ListedRules = { metadataHash: p.metadataHash, marketType: p.marketType, cutoff: g?.untilS ?? p.tradingCutoff, resolveNotBefore: g?.resultFromS ?? p.resolveNotBefore, voidAfter: p.voidAfter, voidPayoutYes: p.voidPayout[0]!, takerFeeBps: fees.takerBps, makerFeeBps: fees.makerBps, keepDays: temporary ? 30 : 0 }; return { id: listedId(rules), rules };
 }
 /** Distance of a provider market from 50/50 (0 = perfectly balanced), or null without a two-sided price. */
 function imbalance(cat: ProviderCategory, providerMarketId: string): number | null {

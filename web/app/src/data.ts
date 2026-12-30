@@ -8,6 +8,8 @@ import { auth, onAuth } from "./auth";
 export type Coin = "YES" | "NO";
 export type Market = { key: string; title: string; question: string; names: [string, string]; rule: string; /** the two coins of a 5-minute market */ pair?: [string, string]; /** sports and politics: one market instead of rounds */ kind?: "rounds" | "event"; group?: "sports" | "politics"; id?: string; /** new trades are possible */ open?: boolean; /** a game that has started and is not paid out yet */ playing?: boolean; /** a game that started within the last day */ recent?: boolean; listed?: boolean; endS?: number };
 /** the score of a game, in the order of the two sides */
+/** what the server says about a sports or politics market: `inGame` = trades are possible while the game is played, `hold` = how long an order waits right now (ms) */
+export type Play = { open: boolean; game: Score | null; payoutFrom: number | null; starts: number | null; inGame: boolean; hold: number };
 export type Score = { live: boolean; finished: boolean; period: string | null; score: [number, number] | null };
 export type Status = "UPCOMING" | "LIVE" | "CLOSING" | "ENDED";
 export type Winner = Coin | "TIE";
@@ -24,7 +26,7 @@ export type Round = {
   /** the Stellar transaction in which the contract decided the round; none if nobody traded */
   resultTx?: string | null;
   /** sports and politics only: what the server says about trading */
-  event?: { open: boolean; game: Score | null; payoutFrom: number | null };
+  event?: Play;
 };
 export type Level = { price: number; shares: number };
 export type Order = Level & { coin: Coin; side: string; id: string; roundId: string; market: string; start: number };
@@ -221,8 +223,10 @@ function setPrice(at: number, p: ApiPrice) {
       { time: at, YES: p.returns.YES, NO: p.returns.NO, YESchance: percent(live.YES.chance), NOchance: percent(live.NO.chance) },
     ];
 }
-type ApiEvent = { open: boolean; winner: Winner | null; game?: Score | null; payoutFromS?: number };
-const gameOf = (e: ApiEvent) => ({ open: e.open, game: e.game ?? null, payoutFrom: e.payoutFromS ? e.payoutFromS * 1000 : null });
+type ApiEvent = { open: boolean; winner: Winner | null; game?: Score | null; payoutFromS?: number; startsS?: number; inGame?: boolean; holdMs?: number };
+const gameOf = (e: ApiEvent): Play => ({ open: e.open, game: e.game ?? null, payoutFrom: e.payoutFromS ? e.payoutFromS * 1000 : null, starts: e.startsS ? e.startsS * 1000 : null, inGame: !!e.inGame, hold: e.holdMs ?? 0 });
+/** the game has begun */
+export const started = (r: { end: number } & Partial<Play>) => serverNow() >= (r.starts ?? r.end);
 async function loadMarket() {
   const key = market.key,
     m = await api.get("/api/market?market=" + key);
@@ -249,7 +253,7 @@ async function loadMarket() {
     .map(trade);
 }
 // ---- the cards of the home page
-export type Card = { id: string; start: number; end: number; open: boolean; winner: Winner | null; volume: number; ask: Record<Coin, number | null>; chance: Record<Coin, number | null>; returns: Record<Coin, number> | null; startPrice: number | null; chart: Point[]; game: Score | null; payoutFrom: number | null };
+export type Card = Play & { id: string; start: number; end: number; winner: Winner | null; volume: number; ask: Record<Coin, number | null>; chance: Record<Coin, number | null>; returns: Record<Coin, number> | null; startPrice: number | null; chart: Point[] };
 const cards = new Map<string, Card>();
 type CardBook = ApiBook & { chance?: Record<Coin, number> | null };
 const asksOf = (b: CardBook | null) => ({ YES: b?.asks[0]?.price ?? null, NO: b?.bids[0] ? 1 - b.bids[0].price : null });
@@ -261,7 +265,7 @@ async function loadCard(key: string) {
     id: r.id,
     start: r.startS * 1000,
     end: r.endS * 1000,
-    ...(m.event ? gameOf(m.event) : { open: true, game: null, payoutFrom: null }),
+    ...(m.event ? gameOf(m.event) : { open: true, game: null, payoutFrom: null, starts: null, inGame: false, hold: 0 }),
     winner: m.event?.winner ?? null,
     volume: n(m.volume),
     ask: asksOf(r.book),
@@ -286,7 +290,7 @@ export const teamNames = (m: Market): [string, string] => {
 };
 const periodNames: Record<string, string> = { HT: "Halftime", HALFTIME: "Halftime", VFT: "Final", FT: "Final" };
 /** where a game stands after its start; `r` is a card or the shown market */
-export function gameState(r: { end: number; volume: number; winner: Winner | null; game: Score | null; payoutFrom: number | null }) {
+export function gameState(r: Play & { end: number; volume: number; winner: Winner | null }) {
   const g = r.game,
     over = !!r.winner || !!g?.finished,
     waiting = !over && !g?.live && !g?.score,
@@ -294,15 +298,15 @@ export function gameState(r: { end: number; volume: number; winner: Winner | nul
   return {
     score: g?.score ?? null,
     live: !over && !waiting,
-    label: over ? "Final" : waiting ? (serverNow() < r.end ? "Starting" : "Started") : "Live" + (p ? " · " + (periodNames[p] ?? p) : ""),
-    note: r.winner ? "Paid out" : over && !r.volume ? "Nobody traded this game" : r.payoutFrom && r.volume ? (serverNow() < r.payoutFrom ? "Pays out after " + time(r.payoutFrom) : over ? "Payout is on its way" : "Pays out after the game") : "Trading closed at the start",
+    label: over ? "Final" : waiting ? (started(r) ? "Started" : "Starting") : "Live" + (p ? " · " + (periodNames[p] ?? g!.period) : ""),
+    note: r.winner ? "Paid out" : r.open ? "Trading is open" : over && !r.volume ? "Nobody traded this game" : r.payoutFrom && r.volume ? (serverNow() < r.payoutFrom ? "Pays out after " + time(r.payoutFrom) : over ? "Payout is on its way" : "Pays out after the game") : r.inGame ? "Trading is closed" : "Trading closed at the start",
   };
 }
 /** what a card shows right now */
 export function cardOf(m: Market) {
   const c = cards.get(m.key);
   if (!c) return null;
-  const left = Math.max(0, Math.ceil((c.end - serverNow()) / 1000)),
+  const left = Math.max(0, Math.ceil(((c.starts ?? c.end) - serverNow()) / 1000)),
     closing = isEvent(m) ? !c.open : left * 1000 <= closeLead,
     d = c.returns ? c.returns.YES - c.returns.NO : null;
   return {
@@ -898,7 +902,7 @@ const isAccount = (p: PageName) => p === "Portfolio" || p === "Leaderboard";
 /** where the back button of the portfolio and the leaderboard leads */
 export let cameFrom: PageName = isAccount(pageNow()) ? "Markets" : pageNow();
 /** the NBA page trades the next game on the page itself */
-export const game = () => menu().find((m) => m.group === "sports" && m.open);
+export const game = () => menu().find((m) => m.group === "sports" && m.open && !m.playing);
 const showGame = () => {
   const m = game();
   if (m) show(m);
@@ -1045,7 +1049,7 @@ export function useDemo() {
       say("Order canceled.");
     });
   const submit = (t: Ticket) =>
-    run("Submitting…", async () => {
+    run(current.event?.hold ? `Submitting… ${current.event.hold / 1000} seconds during a game` : "Submitting…", async () => {
       if (t.error) throw Error(t.error);
       const done = await t.submit();
       await loadMe().catch(() => {});

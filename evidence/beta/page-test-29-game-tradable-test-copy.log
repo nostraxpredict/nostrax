@@ -1,0 +1,80 @@
+$48,591.20
+$48,586.16
+$48,581.13
+$48,576.09
+$48,571.0
+ok   desk home fits width 1280
+ok   desk home: a game being played shows its score and can be traded Testnet
+/
+How it works
+Log in
+Trending
+Cryptocurrency
+NBA
+Politics
+More
+Prediction markets
+BTC · 5 min
+BTC Up or Down
+$48,591.78
+Time left
+4:50
+$48,591.20
+$48,586.16
+$48,581.13
+$48,576.09
+$48,571.06
+P
+ok   phone nba fits width 390
+FAIL phone nba: the buy panel is visible
+ok   phone ingame-ORL-ATL fits width 390
+ok   phone ingame-ORL-ATL: live score, trading stays open /
+Log in
+Trending
+Cryptocurrency
+NBA
+Politics
+More
+Sports　·　NBA
+Magic vs. Hawks
+ORL
+Orlando Magic
+ATL
+Atlanta Hawks
+4 – 4
+● Live · Q1
+Trading is open
+$39.91 Vol.
+Trading stays open during the game
+Mag
+ok   phone ingame-ORL-ATL: the buy panel is there and tells of the wait
+ok   phone ingame-ORL-ATL: the data source is not named
+ok   desk nba fits width 1280
+FAIL desk nba: the buy panel is visible
+ok   desk ingame-ORL-ATL fits width 1280
+ok   desk ingame-ORL-ATL: live score, trading stays open Testnet
+/
+How it works
+Log in
+Trending
+Cryptocurrency
+NBA
+Politics
+More
+●
+All NBA games
+Game markets
+ORL – ATL
+Sports　·　NBA
+Magic vs. Hawks
+ORL
+Orlando Magic
+ATL
+Atlanta Hawks
+5 – 6
+● Live · Q1
+Tradin
+ok   desk ingame-ORL-ATL: the buy panel is there and tells of the wait
+ok   desk ingame-ORL-ATL: the data source is not named
+ok   no errors inside the page
+PAGE TEST END: 14 ok, 3 failed (PREVIEW, home page only)

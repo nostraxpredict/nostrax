@@ -50,6 +50,7 @@ export interface ServiceCfg { /** how long finished orders and idempotency answe
   provisional?: ProvCfg | true;
   /** Phase 4.4: durable withdrawal locks (required for user-facing provisional trading) */
   locks?: LockStore;
+  /** Hold (ms) before an order that would trade at once reaches the book, per market; 0 = none. For everybody, the market maker included. Post-only orders and cancels never wait, so a maker can correct its prices first. All checks are repeated after the hold. */ takerHoldMs?: (marketId: string) => number; /** tests */ sleep?: (ms: number) => Promise<void>;
   /** called once for every match that entered settlement, and again for each such match replayed by recover(): the receiver must be idempotent (fill id) */ onMatched?: (f: Fill, deltas: FillDelta[], marketId: string) => void;
 }
 
@@ -91,7 +92,7 @@ export class OrderEntryService {
   readonly walletStats = { reserved: 0, reserveRefused: 0, released: 0, releaseFailed: 0, orphanReleased: 0 };
   private idemInflight = new Map<string, { h: string; p: Promise<Result<object>> }>();
   private lastTs = 0; private halted: string | null = null; private consecutiveFailures = 0; chainHealthy = true;
-  readonly stats = { submitted: 0, accepted: 0, rejected: {} as Record<string, number>, cancels: 0, replaces: 0, fills: 0, settled: 0, failed: 0, duplicates: 0 };
+  readonly stats = { submitted: 0, held: 0, accepted: 0, rejected: {} as Record<string, number>, cancels: 0, replaces: 0, fills: 0, settled: 0, failed: 0, duplicates: 0 };
   /** Phase 4.3.3 provisional layer (undefined = off). */
   readonly prov?: ProvisionalLedger; private readonly provCfg?: ProvCfg; private fillObj = new Map<string, Fill>();
   readonly provStats = { applied: 0, capRejected: 0, reverted: 0, cascaded: 0, anomalies: 0, /** F-80: settled debits whose shortfall was borrowed from the account's other market allocations */ borrowed: 0, /** F-84: resting orders taken off the book because their owner neared the unsettled-trade cap */ quotesWithdrawn: 0, maxDepth: 0, rejectedBy: {} as Record<string, number> };
@@ -158,6 +159,8 @@ export class OrderEntryService {
   markResolved(marketId: string, payout: [number, number]): void { const m = this.markets.get(marketId); if (!m) return; m.status = 'RESOLVED'; m.payout = payout; this.run(m, { t: 'CLOSE', ts: this.ts() }); this.emit({ type: 'market', marketId, status: 'RESOLVED' }); }
   /** Ends trading before the on-chain cutoff (e.g. a game starts early): every resting order is dropped, no new order is accepted. Journaled and one way. Matched trades still settle. */
   closeEarly(marketId: string): void { const m = this.markets.get(marketId); if (!m || m.eng.closed || m.status === 'RESOLVED') return; this.afterEffects(m, this.run(m, { t: 'CLOSE', ts: this.ts() }), null); this.tick1(m); }
+  /** Takes every resting order off one book without closing it (a game starts). Service-side like every DROP: it is not an on-chain cancellation. Journaled. Returns how many. */
+  clearBook(marketId: string, reason: string): number { const m = this.markets.get(marketId); if (!m || m.eng.closed) return 0; const all = [...m.eng.orders.keys()]; for (const hash of all) { const eff = this.run(m, { t: 'DROP', ts: this.ts(), hash, reason }); void this.afterEffects(m, eff, null); } return all.length; }
   /** The chain paid out a finished market (`redeem_for`): turns the account's confirmed shares of it into confirmed cash, with the contract's own arithmetic. Call only after the payout is confirmed on-chain. Works while the account
    *  has unsettled trades in OTHER markets (a chain read would be refused then). Repeating it credits nothing: the shares are gone. Returns the amount, or null while a trade of this market is still unsettled. */
   creditPayout(accountId: string, marketId: string, payoutYes: number): bigint | null {
@@ -322,7 +325,7 @@ export class OrderEntryService {
   private withdrawQuotes(maker: string): void {
     for (const m of this.markets.values()) for (const r of m.eng.openOrders(maker)) { const eff = this.run(m, { t: 'DROP', ts: this.ts(), hash: r.hash, reason: 'PENDING_LIMIT' }); void this.afterEffects(m, eff, null); const ov = this.orders.get(r.hash); if (ov && ov.status !== 'FILLED') { ov.status = 'CANCELLED'; ov.reason = 'PENDING_LIMIT'; this.emitOrder(ov); } this.provStats.quotesWithdrawn++; }
   }
-  private async submitInner(a: Acct, req: SubmitReq): Promise<Result<{ hash: string; status: OrderStatus; rem: string; fills: string[]; effects: string[] }>> {
+  private async submitInner(a: Acct, req: SubmitReq, held = false): Promise<Result<{ hash: string; status: OrderStatus; rem: string; fills: string[]; effects: string[] }>> {
     const o = req.signed.order; const m = this.markets.get(o.marketId);
     if (!m) return this.fail('UNKNOWN_MARKET', 'unknown market');
     if (o.maker !== a.maker) return this.fail('FORBIDDEN_MAKER', 'the order maker is not the authenticated account'); // a key can only trade for its own account
@@ -337,6 +340,7 @@ export class OrderEntryService {
     if (this.prov && this.fanoutBlocked(a.maker, o.marketId, o, o.side === 0 ? m.eng.requirement(req.signed).cash : o.qty)) return this.fail('QUEUE_LIMIT', 'the sale that funds this order is still settling; retry shortly', 3000);
     // ---- admission control against the live settlement backlog (F-33)
     const aggressive = m.eng.marketable(o);
+    if (aggressive && !req.postOnly && !held) { const ms = this.c.takerHoldMs?.(o.marketId) ?? 0; if (ms > 0) { this.stats.held++; await (this.c.sleep ?? ((t: number) => new Promise<void>((r) => setTimeout(r, t))))(ms); return this.submitInner(a, req, true); } }
     const dec = this.c.admission.admit(o.marketId, nowMs, m.cfg.cutoffS * 1000);
     if (!dec.ok && (dec.reason !== 'CONGESTED' || aggressive)) return this.fail(dec.reason, `settlement admission: ${dec.reason} (eta ${Math.round(dec.etaMs)} ms)`, dec.reason === 'CONGESTED' ? Math.min(dec.etaMs, 30_000) : undefined);
     const un = this.c.settlement.marketBacklog(o.marketId), unG = this.c.settlement.totalBacklog();

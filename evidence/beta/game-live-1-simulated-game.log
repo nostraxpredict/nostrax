@@ -1,0 +1,25 @@
+Booting VM for replica 1
+SIMULATED game nba-orl-atl-2026-12-30: start 2026-12-30T05:49:55.000Z, end 2026-12-30T05:56:55.000Z, result 2026-12-30T05:57:35.000Z
+PASS the simulated game is listed for trading during the game {"key":"sports-5043920","endS":1800}
+PASS before the game an order is filled without a wait {"status":"FILLED","ms":763,"price":0.501}
+PASS a waiting order is accepted before the game "RESTING"
+PASS waiting orders are gone when the game starts ""
+PASS trading stays open, the score is live, offers are back {"open":true,"winner":null,"startsS":1798609795,"inGame":true,"holdMs":3000,"game":{"live":true,"finished":false,"period":"Q1","score":[0,0]},"payoutFromS":1798610095}
+normal {"FILLED":29,"no offer":7,"CANCELLED":1} sales {"FILLED":9} insider [{"edge":0.0516772674232151,"filled":0,"want":"YES","got":"CANCELLED"},{"edge":0.07940583416046842,"filled":0,"want":"YES","got":"CANCELLED"},{"edge":0.047705656885032366,"filled":0,"want":"NO","got":"CANCELLED"},{"edge":0.07536911875119845,"filled":0,"want":"YES","got":"CANCELLED"},{"edge":0.06416500281689885,"filled":0,"want":"YES","got":"CANCELLED"},{"edge":0.03269008522000666,"filled":0,"want":"NO","got":"CANCELLED"},{"edge":0.10229634948321409,"filled":0,"want":"YES","got":"CANCELLED"},{"edge":0.03954483987230134,"filled":0,"want":"NO","got":"CANCELLED"},{"edge":0.024007322986613955,"filled":0,"want":"NO","got":"CANCELLED"},{"edge":0.029611012970847894,"filled":0,"want":"NO","got":"CANCELLED"}]
+PASS normal orders are filled during the game {"filled":29,"of":37}
+PASS every filled order waited about 3 seconds {"min":3464,"max":4622}
+PASS selling works during the game {"FILLED":9}
+PASS the insider never gets an old price {"tries":10,"worthwhile":10,"filled":0}
+PASS our offers follow the price {"medianDistance":"0.0090","secondsWithoutOffers":30,"of":282}
+PASS trading ends with the game {"open":false,"winner":null,"startsS":1798609795,"inGame":true,"holdMs":3000,"game":{"live":false,"finished":true,"period":"VFT","score":[91,99]},"payoutFromS":1798610095}
+PASS an order after the end is refused ""
+PASS the right side won "NO"
+PASS decided and paid without anybody doing anything {"secondsAfterResult":46,"secondsBeforeLatestEnd":1294}
+PASS anna: page, profit and blockchain agree to the last digit {"chain":"11535007884","pnl":153.5007884}
+PASS anna: every trade is on Stellar {"trades":24,"example":"21f28e874a116048530b85953b00819b9a601a9d8934fe5145494566b8cbe85d"}
+PASS ben: page, profit and blockchain agree to the last digit {"chain":"10859119254","pnl":85.9119254}
+PASS ben: every trade is on Stellar {"trades":15,"example":"7a9eeb6b4257a6ffed4c5538421b47799a9a4460e99b8bc6e1d62b97c501dbea"}
+PASS insider: page, profit and blockchain agree to the last digit {"chain":"10000000000","pnl":0}
+PASS insider: every trade is on Stellar {"trades":0}
+PASS no alarms {"ok":true,"now":1798610312052,"pricesAgeMs":758,"exchangeMinutesAgeS":32,"unsettled":0,"alarms":0,"paused":null}
+GAME TRIAL PASSED 21/21 (simulated game, real Testnet trades; the data source was asked 293 times) bot {"ok":true,"accounts":[{"market":"btc","address":"GCVSDSNRRLKJF52GRI6YORZLNV6KX5L7TKWTLQWZRI2QYVLLQXNQT6IE","status":null},{"market":"sports","address":"GCZLYYGUJUYOWO6FK4TDTQKFJ7VBVXDW52YDRIW4VENNFDRMAYSVBODS","status":{"quoting":false,"reason":"no price to follow","sigma":0.000006}}],"today":{"rounds":1,"pnl":"-245.40355","traded":"439.88355","bestRound":"-245.40355","worstRound":"-245.40355","platformFees":"5.9908362"},"all":{"rounds":1,"pnl":"-245.40355","traded":"439.88355","bestRound":"-24

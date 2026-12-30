@@ -60,6 +60,12 @@ export class PredictClient {
     return this.paginate(`/v1/series/${encodeURIComponent(slug)}/rounds${q.size ? '?' + q : ''}`, { maxItems: o.first });
   }
 
+  /** Best offers of a market's first side and when the source last changed them; null where the answer has no usable value. */
+  async orderbook(marketId: string): Promise<{ mid: number | null; atMs: number | null }> {
+    const d = (await this.sched.get<{ data?: { updateTimestampMs?: unknown; bids?: unknown[][]; asks?: unknown[][] } }>(`/v1/markets/${encodeURIComponent(marketId)}/orderbook`)).data;
+    const ps = (x: unknown[][] | undefined) => (Array.isArray(x) ? x.map((l) => Number(l?.[0])).filter((p) => p > 0 && p < 1) : []), b = ps(d?.bids), a = ps(d?.asks), at = Number(d?.updateTimestampMs);
+    return { mid: b.length && a.length ? (Math.max(...b) + Math.min(...a)) / 2 : null, atMs: at > 1e12 ? at : null };
+  }
   /** Single category by slug (the final-result read used by the resolver). Strictly schema-validated; throws on shape errors. */
   async category(slug: string, tag?: string): Promise<{ cat: ProviderCategory; raw: unknown }> {
     const j = (await this.sched.get<{ data: unknown }>(`/v1/categories/${encodeURIComponent(slug)}`, tag)).data;

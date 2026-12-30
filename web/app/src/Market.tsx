@@ -77,7 +77,7 @@ function Rules({ r }: { r: D.View }) {
       <div className="cryptoFacts">
         <div>
           <small>{event ? "Trading ends" : "Market window"}</small>
-          <b>{event ? D.day(r.end) : "5 minutes"}</b>
+          <b>{r.event?.inGame ? "When the game is over" : event ? D.day(r.end) : "5 minutes"}</b>
         </div>
         {!event && (
           <div>
@@ -184,7 +184,7 @@ function Others({ open }: { open: Open }) {
             <Mark m={m} />
             <span className="grow">
               <b>{m.title}</b>
-              <small>{D.isEvent(m) ? (c ? (m.playing ? D.gameState(c).label : (m.group === "sports" ? "Starts " : "Until ") + D.day(c.end)) : D.blank) : "5 minutes"}</small>
+              <small>{D.isEvent(m) ? (c ? (m.playing ? D.gameState(c).label : (m.group === "sports" ? "Starts " : "Until ") + D.day(c.starts ?? c.end)) : D.blank) : "5 minutes"}</small>
             </span>
             <span className="chance">
               <b>{m.playing ? (c?.game?.score?.join(" – ") ?? D.blank) : percentOf(c?.chance.YES)}</b>
@@ -372,9 +372,9 @@ const Odd = ({ c, t, r, pick }: { c: D.Coin; t: TicketState; r: D.View; pick: (c
 /** instead of the ticket while a game is played */
 const Closed = ({ r }: { r: D.View }) => (
   <div className="panel roundResult result trade-card">
-    <small>The game has started</small>
+    <small>{r.event?.inGame ? "The game is over" : "The game has started"}</small>
     <strong>Trading is closed</strong>
-    <p>{D.gameState({ ...r, game: r.event?.game ?? null, payoutFrom: r.event?.payoutFrom ?? null }).note}</p>
+    <p>{r.event && D.gameState({ ...r, ...r.event }).note}</p>
     <p>Your shares are in your portfolio. A winning share pays $1 by itself, you do not have to do anything.</p>
   </div>
 );
@@ -431,7 +431,7 @@ function Court() {
         ))}
       </svg>
       <h1>NBA Hub</h1>
-      <span>One NBA game at a time. When it starts, the next one opens.</span>
+      <span>When a game starts, the next one opens.</span>
     </div>
   );
 }
@@ -447,7 +447,13 @@ function Played({ list, open }: { list: D.Market[]; open: Open }) {
           <article className={"linecard playedGame" + (m.playing ? " playing" : "")} key={m.key}>
             <div className="between mini">
               <span>{g ? <GameLabel g={g} /> : D.blank}　{c ? D.money(c.volume) : D.blank} Vol</span>
-              <span>{c?.winner ? D.won(c.winner, m.key) + " · " : ""}{g?.note}</span>
+              {c?.open ? (
+                <button className="gold tradeGame" onClick={() => open(m.key)}>
+                  Trade
+                </button>
+              ) : (
+                <span>{c?.winner ? D.won(c.winner, m.key) + " · " : ""}{g?.note}</span>
+              )}
             </div>
             {D.coins.map((s, i) => (
               <div className="gamerow" key={s}>
@@ -487,7 +493,7 @@ export function NBA(p: Props) {
       {!!playing.length && <h2 className="gamesHead">Being played now</h2>}
       <Played list={playing} open={p.open} />
       {!m || !full ? (
-        <div className="none">No game is open right now. The next one appears here by itself.</div>
+        <div className="none">{D.markets.some((m) => m.group === "sports" && m.playing && m.open) ? "The next game appears here by itself." : "No game is open right now. The next one appears here by itself."}</div>
       ) : !ready ? (
         <div className="none">Loading…</div>
       ) : (
@@ -500,7 +506,7 @@ export function NBA(p: Props) {
             <article className="linecard">
               <div className="between mini">
                 <span>
-                  Starts {D.day(r.end)}　{D.money(r.volume)} Vol
+                  Starts {D.day(r.event?.starts ?? r.end)}　{D.money(r.volume)} Vol
                 </span>
                 <button title="Order book" aria-label="Order book" aria-expanded={book} onClick={() => showBook(!book)}>
                   <BookOpen size={15} />
@@ -537,7 +543,7 @@ export function Game(p: Props) {
   const { d, r, t } = p,
     m = D.market,
     names = D.teamNames(m),
-    g = r.event && !r.event.open ? D.gameState({ ...r, ...r.event }) : null,
+    g = r.event && (!r.event.open || D.started({ ...r, ...r.event })) ? D.gameState({ ...r, ...r.event }) : null,
     [shown, show] = useState(false);
   const pick = (c: D.Coin) => {
     t.pick(c);
@@ -581,16 +587,16 @@ export function Game(p: Props) {
             <div className="score">
               {g?.score ? g.score[0] + " – " + g.score[1] : r.winner ? D.won(r.winner) : "vs"}
               {g && <GameLabel g={g} />}
-              <small>{g ? (g.score && r.winner ? D.won(r.winner) + " · " : "") + g.note : "Starts " + D.day(r.end)}</small>
+              <small>{g ? (g.score && r.winner ? D.won(r.winner) + " · " : "") + g.note : "Starts " + D.day(r.event?.starts ?? r.end)}</small>
             </div>
           </div>
           <div className="between muted">
             <small>{D.money(r.volume)} Vol.</small>
-            <small>{g ? "Trading ended when the game started" : "Trading ends when the game starts"}</small>
+            <small>{r.event?.inGame ? (r.event.open ? "Trading stays open during the game" : "Trading ended with the game") : g ? "Trading ended when the game started" : "Trading ends when the game starts"}</small>
           </div>
           <div className="cryptoConsole gamePlot">
             <MarketPlot m={m} chart={r.chart} startPrice={null} tall />
-            {g && <small className="muted oddsNote">Odds before the game, until trading closed</small>}
+            {g && !r.event?.inGame && <small className="muted oddsNote">Odds before the game, until trading closed</small>}
           </div>
           <h2>Game Lines</h2>
           <section className="linecard">
