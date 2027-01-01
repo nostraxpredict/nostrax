@@ -72,6 +72,8 @@ export class PredictClient {
     return { cat: ProviderCategory.parse(j), raw: j };
   }
 
+  /** The most traded categories of the last 24 hours, with their volume. Small pages: a game has dozens of markets, and one huge answer would hold up everything else in this program. */
+  async trending(tagIds: string[], max = 30): Promise<ProviderCategory[]> { const p = new URLSearchParams({ status: 'OPEN', sort: 'VOLUME_24H_DESC', includeStats: 'true', first: '5', tagIds: tagIds.join(',') }); return (await this.paginate(`/v1/categories?${p}`, { maxItems: max })).categories; }
   categories(q: CategoryQuery = {}) {
     const p = new URLSearchParams();
     if (q.status) p.set('status', q.status);

@@ -1,0 +1,16 @@
+Booting VM for replica 1
+ok   a username is already filled in LuckyRaven
+ok   another one can be asked for
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 28 s
+ok   1,000 test dollars
+ok   phone: the sheet opens with an amount
+ok   phone: the buy button is on the screen 739
+ok   phone: +$1 adds to the amount
+ok   phone: the purchase works Bought 64.53 Yes shares
+ok   phone: the sale works Sold 64.53 Yes shares
+ok   phone: 1-Tap is still there
+ok   phone: the handle closes the sheet
+ok   phone: nothing sticks out
+PAGE TEST END: 14 ok, 0 failed

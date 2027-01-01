@@ -1,0 +1,57 @@
+ok   a username is already filled in DaringHornet
+ok   another one can be asked for
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 27 s
+ok   1,000 test dollars
+ok   rounds of one hour and one day are listed btc-1h eth-1h btc-1d eth-1d
+ok   btc-1h: the page names the length Dec 31 · 1:00 AM – 2:00 AM · Local time
+ok   btc-1h: 1-Tap $25 buys Bought 26.09 Up shares after 674 ms
+ok   btc-1h: selling works Sold 10 Up shares after 632 ms
+ok   eth-1h: the page names the length Dec 31 · 1:00 AM – 2:00 AM · Local time
+ok   eth-1h: 1-Tap $25 buys Bought 25.88 Up shares after 843 ms
+ok   eth-1h: selling works Sold 10 Up shares after 832 ms
+ok   btc-1d: the page names the length Dec 31, 12:00 AM – Jan 1, 12:00 AM · Local time
+ok   btc-1d: 1-Tap $25 buys Bought 29.27 Up shares after 840 ms
+ok   btc-1d: selling works Sold 11 Up shares after 812 ms
+ok   eth-1d: the page names the length Dec 31, 12:00 AM – Jan 1, 12:00 AM · Local time
+ok   eth-1d: 1-Tap $25 buys Bought 28.61 Up shares after 799 ms
+ok   eth-1d: selling works Sold 11 Up shares after 975 ms
+ok   the portfolio names the length
+ok   a receipt for every trade is on this device 8 receipts
+ok   the activity shows the receipt numbers
+ok   phone /crypto: fits the width
+ok   phone /btc-1d: fits the width
+     trades made: 8
+PAGE TEST END: 24 ok, 0 failed
+
+BTC Up or Down, 2026-12-31T01:00:00.000Z to 2026-12-31T02:00:00.000Z
+OK     The record is complete and unchanged: 3102 entries, each one sealed to the one before it
+OK     Every order was signed by its owner and matched by the rules: 1524 orders accepted, 0 refused; best price first, then who came first
+OK     The trades are exactly those the rules give: 2 trades, the same sizes and prices
+OK     Every trade is on Stellar: 2 trades found in 2 transactions, each with both signed orders
+OK     Your receipts fit the record: 2 of 2 receipts of this device fit
+removed by the server: {}; last fingerprint c01c28d48d17d71ede1f7bc7af0bf38141d28b1e957473c6903cf5c5b9c63d8e; 2202 ms
+What this can not show: The times and the balances in the record are written by our server. An order that was refused before it reached the order book is not in the record: you would have seen the refusal at once. A receipt proves the place of an order, not how long it waited before it got there.
+RESULT: everything fits
+
+ETH Up or Down, 2026-12-31T01:00:00.000Z to 2026-12-31T02:00:00.000Z
+OK     The record is complete and unchanged: 2942 entries, each one sealed to the one before it
+OK     Every order was signed by its owner and matched by the rules: 1444 orders accepted, 0 refused; best price first, then who came first
+OK     The trades are exactly those the rules give: 2 trades, the same sizes and prices
+OK     Every trade is on Stellar: 2 trades found in 2 transactions, each with both signed orders
+OK     Your receipts fit the record: 2 of 2 receipts of this device fit
+removed by the server: {}; last fingerprint 5b3bff6a786edf8098a004bcb25a15ba2c691f7377a50ad4b7094c2eb934cbc8; 1823 ms
+What this can not show: The times and the balances in the record are written by our server. An order that was refused before it reached the order book is not in the record: you would have seen the refusal at once. A receipt proves the place of an order, not how long it waited before it got there.
+RESULT: everything fits
+
+ok   check: finished rounds with trades are listed 7
+ok   check: honest round 1 7818 ms: hanged 3102 entries, each one sealed to the one before it ✓ Every order was signed by its owner and matched by the rules 1524 orders accepted, 0 refused; best price first, then who came first ✓ The trades are exactly those the rules give 2 trades, the same sizes and prices ✓ Every trade is on Stellar 2 trades found in 2 transactions, each with both signed orders ✓ Your receipts fit the record 2 of 2 receipts of this device fit What this does not show The times and the balances in the record are written by our server. An order that was refused b
+ok   check: fits the width
+ok   check: forged receipt round 1 8525 ms: and unchanged 3102 entries, each one sealed to the one before it ✓ Every order was signed by its owner and matched by the rules 1524 orders accepted, 0 refused; best price first, then who came first ✓ The trades are exactly those the rules give 2 trades, the same sizes and prices ✓ Every trade is on Stellar 2 trades found in 2 transactions, each with both signed orders ✗ Your receipts fit the record your order at entry 128: the receipt is not signed by this server What this does not show The times and the balances in the record are written by o
+ok   check: fits the width
+ok   check: honest round 2 11010 ms: hanged 2942 entries, each one sealed to the one before it ✓ Every order was signed by its owner and matched by the rules 1444 orders accepted, 0 refused; best price first, then who came first ✓ The trades are exactly those the rules give 2 trades, the same sizes and prices ✓ Every trade is on Stellar 2 trades found in 2 transactions, each with both signed orders ✓ Your receipts fit the record 2 of 2 receipts of this device fit What this does not show The times and the balances in the record are written by our server. An order that was refused b
+ok   check: fits the width
+ok   check: forged receipt round 2 8209 ms: and unchanged 2942 entries, each one sealed to the one before it ✓ Every order was signed by its owner and matched by the rules 1444 orders accepted, 0 refused; best price first, then who came first ✓ The trades are exactly those the rules give 2 trades, the same sizes and prices ✓ Every trade is on Stellar 2 trades found in 2 transactions, each with both signed orders ✗ Your receipts fit the record your order at entry 129: the receipt is not signed by this server What this does not show The times and the balances in the record are written by o
+ok   check: fits the width
+PAGE TEST END: 9 ok, 0 failed

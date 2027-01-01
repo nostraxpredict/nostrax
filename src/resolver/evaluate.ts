@@ -16,7 +16,8 @@ export type Decision =
 
 export interface Evidence {
   evidenceHash: string; providerResolvedAt: string; providerPayout: number[];
-  independent: { type: 'CRYPTO_PRICES'; start: number; end: number } | { type: 'NBA_SCORES'; scores: Record<string, number> } | { type: 'NONE' } | { type: 'OWNER_DECISION'; why: string } | { type: 'PROVIDER_FINAL'; resolvedInGroup: number; yesInGroup: number };
+  /** the same market on the other site gave the same answer */ second?: { slug: string; payout: number[]; evidenceHash: string };
+  independent: { type: 'CRYPTO_PRICES'; start: number; end: number } | { type: 'NBA_SCORES'; scores: Record<string, number> } | { type: 'NONE' } | { type: 'OWNER_DECISION'; why: string } | { type: 'PROVIDER_FINAL'; resolvedInGroup: number; yesInGroup: number } | { type: 'CHAIN_PAYOUT'; chain: 'polygon'; conditionId: string; payout: number[] };
 }
 
 export interface EvalOptions {
@@ -97,6 +98,12 @@ export function evaluateResolution(row: { id: string; spec: MarketSpec; metadata
     if (cmp === 0 && (payout[0] !== expected[0] || payout[1] !== expected[1])) return Q('EXACT_TIE_AMBIGUOUS', `start equals end (${c.startPrice}); market text requires 50-50 but provider paid ${JSON.stringify(payout)}`);
     if (payout[0] !== expected[0] || payout[1] !== expected[1]) return Q('EVIDENCE_CONFLICT', `provider payout ${JSON.stringify(payout)} contradicts its own prices (start ${c.startPrice}, end ${c.endPrice})`);
     evidence = { type: 'CRYPTO_PRICES', start: c.startPrice, end: c.endPrice };
+  } else if (spec.category === 'SPORTS' && spec.provider === 'polymarket') {
+    // the second source: its answer and the payout stored on Polygon must agree; anything but one winner only where the market's own text allows it
+    if (cat.resolutionProvider !== 'THREE_PO') return Q('IDENTITY_MISMATCH', `resolution provider changed to ${String(cat.resolutionProvider)}`);
+    const cp = (m as { chainPayout?: unknown }).chainPayout; if (!Array.isArray(cp) || cp.length !== 2) return Q('NO_INDEPENDENT_EVIDENCE', 'no payout read from the Polygon chain'); if (cp[0] !== payout[0] || cp[1] !== payout[1]) return Q('EVIDENCE_CONFLICT', `the source says ${JSON.stringify(payout)}, the Polygon chain ${JSON.stringify(cp)}`);
+    const rule = spec.details['noResult']; if (winners.length !== 1 && !(rule === 'LAST_FAIR_PRICE' || (rule === 'SPLIT' && isVoidPayout))) return Q('NO_INDEPENDENT_EVIDENCE', `the rules do not allow the payout ${JSON.stringify(payout)}`);
+    evidence = { type: 'CHAIN_PAYOUT', chain: 'polygon', conditionId: m.conditionId, payout: cp as number[] };
   } else if (spec.category === 'SPORTS') {
     const sb = (cat.variantDetails as { sports?: { scoreboard?: { finished?: boolean; score?: { teamId: number | string; score: number }[] } } } | null | undefined)?.sports?.scoreboard;
     const finished = sb?.finished === true && Array.isArray(sb.score) && sb.score.length === 2;
@@ -124,13 +131,26 @@ export function evaluateResolution(row: { id: string; spec: MarketSpec; metadata
     if (winners.length !== 1) return Q('NO_INDEPENDENT_EVIDENCE', `a political market must end Yes or No, provider paid ${JSON.stringify(payout)}`);
     // The only cross-check there is: in a group where one option can win, two winners are impossible.
     const yes = cat.markets.filter((x) => x.status === 'RESOLVED' && x.outcomes.some((y) => y.indexSet === 1 && y.payoutPerShare === 1)).length; if (spec.details['exclusive'] === true && yes > 1) return Q('EVIDENCE_CONFLICT', `${yes} winners in a group in which only one can win`);
-    evidence = { type: 'PROVIDER_FINAL', resolvedInGroup: cat.markets.filter((x) => x.status === 'RESOLVED').length, yesInGroup: yes };
+    if (spec.provider === 'polymarket') { // a real second source: the payout stored on Polygon
+      const cp = (m as { chainPayout?: unknown }).chainPayout; if (!Array.isArray(cp) || cp.length !== 2) return Q('NO_INDEPENDENT_EVIDENCE', 'no payout read from the Polygon chain'); if (cp[0] !== payout[0] || cp[1] !== payout[1]) return Q('EVIDENCE_CONFLICT', `the source says ${JSON.stringify(payout)}, the Polygon chain ${JSON.stringify(cp)}`); evidence = { type: 'CHAIN_PAYOUT', chain: 'polygon', conditionId: m.conditionId, payout: cp as number[] };
+    } else evidence = { type: 'PROVIDER_FINAL', resolvedInGroup: cat.markets.filter((x) => x.status === 'RESOLVED').length, yesInGroup: yes };
   } else {
     return Q('UNSUPPORTED_MARKET_TYPE', `no resolution evidence rules for ${spec.marketType}`);
   }
   const ev: Evidence = { evidenceHash: '', providerResolvedAt: m.resolvedAt, providerPayout: payout, independent: evidence };
   ev.evidenceHash = hashCanonical({ id: row.id, ...ev });
   return { kind: 'RESOLVE', payout, voidEquivalent: false, evidence: ev };
+}
+
+/** A market that both sites have (D-098): `details.twin` holds the complete rules of the same market on the other site and whether its two sides are swapped. It is part of the fingerprint, so it cannot be added or removed later. */
+export interface Twin { spec: MarketSpec; flip: boolean }
+export const twinOf = (s: MarketSpec): Twin | null => { const t = s.details['twin'] as Partial<Twin> | undefined; return t && t.spec && typeof t.flip === 'boolean' ? (t as Twin) : null; };
+/** Decides from one record, or from two that must give the same answer. Paid only when both are final and equal: one missing = wait, one refused or different = nothing is paid by itself. */
+export function evaluateMarket(row: { id: string; spec: MarketSpec; metadata_hash: string }, cat: ProviderCategory | null, other: ProviderCategory | null, now: number, opt: EvalOptions = DEFAULT_EVAL): Decision {
+  if (!cat) return { kind: 'WAIT', reason: 'the provider cannot be reached' }; const a = evaluateResolution(row, cat, now, opt), t = twinOf(row.spec); if (!t) return row.spec.details['twin'] === undefined ? a : Q('HASH_MISMATCH', 'unreadable second source'); if (a.kind === 'QUARANTINE') return a;
+  if (!other) return { kind: 'WAIT', reason: 'the second source cannot be reached' }; let h: string; try { h = metadataHash(t.spec); } catch (e) { return Q('HASH_MISMATCH', `stored second spec invalid: ${String(e)}`); } const b = evaluateResolution({ id: row.id, spec: t.spec, metadata_hash: h }, other, now, opt); if (b.kind === 'QUARANTINE') return Q(b.code, `second source: ${b.reason}`); if (a.kind === 'WAIT') return a; if (b.kind === 'WAIT') return { kind: 'WAIT', reason: `second source: ${b.reason}` };
+  const p = t.flip ? [...b.payout].reverse() : b.payout; if (p.length !== a.payout.length || p.some((x, i) => x !== a.payout[i])) return Q('EVIDENCE_CONFLICT', `the two sources contradict each other: ${JSON.stringify(a.payout)} and ${JSON.stringify(p)}`);
+  const ev: Evidence = { ...a.evidence, evidenceHash: '', second: { slug: t.spec.providerCategorySlug, payout: p, evidenceHash: b.evidence.evidenceHash } }; ev.evidenceHash = hashCanonical({ id: row.id, ...ev }); return { ...a, evidence: ev };
 }
 
 function missingEvidence(now: number, resolvedMs: number, opt: EvalOptions, why: string): Decision {

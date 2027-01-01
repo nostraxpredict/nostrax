@@ -1,0 +1,16 @@
+Booting VM for replica 1
+ok   five crypto markets, nothing else btc-sol,btc,eth,btc-1h,eth-1h
+ok   its own contract CAYBPXSUWHFSYSGP6E5DXCTZ2VUDKYSSJK5PTDFLUIRHJBJCOVZEIVKY
+ok   home page with prices
+ok   account with 1,000 test dollars 25 s
+ok   1-Tap buys Bought 33.19 Up shares
+ok   withdrawal reaches the wallet
+ok   deposit arrives
+ok   log out
+ok   log in again: the same user
+ok   the round is decided on Stellar YES cbfeca1c7b219ffa6b2d6793e6dfc0fb83283975e79652a5904a2c39f54f0147
+ok   the result is in the portfolio
+ok   the public checker agrees
+ok   no errors inside the page
+other addresses the page asked: https://horizon-testnet.stellar.org
+PAGE TEST END: 13 ok, 0 failed

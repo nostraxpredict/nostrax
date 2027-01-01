@@ -109,6 +109,14 @@ export class Engine {
     return out;
   }
 
+  /** Would a TICK at `ts` change anything (an order expires, trading ends, old hashes can be forgotten)? A TICK that changes nothing need not be journaled:
+   *  every event carries its own time, so book, fills and refusals are the same with or without it. */
+  tickNeeded(ts: number): boolean {
+    if (!this.closed && ts >= this.cfg.cutoff - (this.cfg.softCloseS ?? 0)) return true;
+    for (const r of this.orders.values()) if (BigInt(ts) >= r.signed.order.expiry) return true;
+    if (ts - this.seenPrunedAt >= 60) for (const x of this.seen.values()) if (ts >= x) return true;
+    return false;
+  }
   private dropExpiredSeen() { if (this.now - this.seenPrunedAt < 60) return; this.seenPrunedAt = this.now; for (const [h, x] of this.seen) if (this.now >= x) this.seen.delete(h); }
 
   private expire(out: Effect[]) {

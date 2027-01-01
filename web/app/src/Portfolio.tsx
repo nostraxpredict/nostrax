@@ -207,19 +207,28 @@ export function Portfolio({ d, sell, rename }: { d: D.Demo; sell: (q: { market: 
             </div>
           </div>
           <dl>
-            <dt>Available balance</dt>
+            <dt>Trading balance</dt>
             <dd className="gold">{D.money(p.balance)}</dd>
+            <dt>In your wallet</dt>
+            <dd>{D.funds ? D.money(D.funds.wallet) : D.blank}</dd>
             <dt>Total profit/loss</dt>
             <dd>{s ? signed(s.profit) : D.blank}</dd>
             <dt>Total volume</dt>
             <dd>{s ? D.money(s.traded) : D.blank}</dd>
           </dl>
+          {D.funds?.waiting && !d.pending && (
+            <div className="waiting">
+              <p>A withdrawal of {D.money(D.funds.waiting.amount)} is waiting.</p>
+              <button onClick={d.finishWithdrawal}>Finish</button>
+              <button onClick={d.cancelWithdrawal}>Cancel it</button>
+            </div>
+          )}
           <div className="profile-buttons">
-            <button className="trade-button" onClick={() => d.go("Market")}>
-              Trade
+            <button className="trade-button" disabled={!!d.pending || !D.funds} onClick={() => d.open(D.addMoney)}>
+              Deposit
             </button>
-            <button className="secondary" onClick={d.leave} disabled={!!d.pending}>
-              Log out
+            <button className="secondary" disabled={!!d.pending || !D.funds || !!D.funds.waiting} onClick={() => d.open(D.takeMoney)}>
+              Withdraw
             </button>
           </div>
         </section>
@@ -351,6 +360,13 @@ export function Portfolio({ d, sell, rename }: { d: D.Demo; sell: (q: { market: 
                   </a>
                 ) : (
                   <small>Settling…</small>
+                )}
+                {t.done ? (
+                  <a className="checkIt" href={D.checkLink(t.roundId)} target="_blank" rel="noreferrer">
+                    Check
+                  </a>
+                ) : (
+                  t.receipt && <small className="checkIt" title="Our signed promise: your order has this place in the record of this market. The record is published when the market is finished.">Receipt #{t.receipt}</small>
                 )}
               </td>
             </tr>

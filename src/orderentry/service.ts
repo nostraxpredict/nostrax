@@ -133,7 +133,7 @@ export class OrderEntryService {
 
   // ------------------------------------------------------------------ time + market status
   private ts(): number { const t = Math.max(this.lastTs, Math.floor(this.c.now() / 1000)); this.lastTs = t; return t; }
-  private run(m: Mkt, ev: Ev): Effect[] { return m.gw ? m.gw.submit(ev) : m.eng.apply(ev); }
+  private run(m: Mkt, ev: Ev): Effect[] { if (ev.t === 'TICK' && !m.eng.tickNeeded(ev.ts)) return []; /* nothing would change: no disk write (45 markets x one forced write per second blocked the whole server) */ return m.gw ? m.gw.submit(ev) : m.eng.apply(ev); }
   /** Advances market clocks: open/soft-close/close transitions, expiry of orders. Call regularly (the HTTP server does). */
   private lastPruneS = 0;
   /** F-85 retention: finished orders (insertion order = time finished). Order views and idempotency answers are kept for `retainFinishedS`, then dropped; the durable record is the journal and the database.
@@ -159,6 +159,8 @@ export class OrderEntryService {
   markResolved(marketId: string, payout: [number, number]): void { const m = this.markets.get(marketId); if (!m) return; m.status = 'RESOLVED'; m.payout = payout; this.run(m, { t: 'CLOSE', ts: this.ts() }); this.emit({ type: 'market', marketId, status: 'RESOLVED' }); }
   /** Ends trading before the on-chain cutoff (e.g. a game starts early): every resting order is dropped, no new order is accepted. Journaled and one way. Matched trades still settle. */
   closeEarly(marketId: string): void { const m = this.markets.get(marketId); if (!m || m.eng.closed || m.status === 'RESOLVED') return; this.afterEffects(m, this.run(m, { t: 'CLOSE', ts: this.ts() }), null); this.tick1(m); }
+  statusOf(marketId: string): string | null { return this.markets.get(marketId)?.status ?? null; }
+  /** who has waiting orders in this market */ restingMakers(marketId: string): Set<string> { return new Set([...(this.markets.get(marketId)?.eng.orders.values() ?? [])].map((o) => o.signed.order.maker)); }
   /** Takes every resting order off one book without closing it (a game starts). Service-side like every DROP: it is not an on-chain cancellation. Journaled. Returns how many. */
   clearBook(marketId: string, reason: string): number { const m = this.markets.get(marketId); if (!m || m.eng.closed) return 0; const all = [...m.eng.orders.keys()]; for (const hash of all) { const eff = this.run(m, { t: 'DROP', ts: this.ts(), hash, reason }); void this.afterEffects(m, eff, null); } return all.length; }
   /** The chain paid out a finished market (`redeem_for`): turns the account's confirmed shares of it into confirmed cash, with the contract's own arithmetic. Call only after the payout is confirmed on-chain. Works while the account
@@ -295,7 +297,7 @@ export class OrderEntryService {
   }
 
   // ------------------------------------------------------------------ order entry
-  async submit(apiKey: string, req: SubmitReq): Promise<Result<{ hash: string; status: OrderStatus; rem: string; fills: string[]; duplicate?: boolean; effects: string[] }>> {
+  async submit(apiKey: string, req: SubmitReq): Promise<Result<{ hash: string; status: OrderStatus; rem: string; fills: string[]; /** where the order stands in the market's journal */ at?: { entry: number; entryHash: string }; duplicate?: boolean; effects: string[] }>> {
     this.stats.submitted++;
     const a = this.auth(apiKey); if (!a) return this.fail('UNAUTHENTICATED', 'invalid API key');
     const wait = this.take(a, 'order'); if (wait !== null) return this.fail('RATE_LIMITED', 'too many orders', wait);
@@ -325,7 +327,7 @@ export class OrderEntryService {
   private withdrawQuotes(maker: string): void {
     for (const m of this.markets.values()) for (const r of m.eng.openOrders(maker)) { const eff = this.run(m, { t: 'DROP', ts: this.ts(), hash: r.hash, reason: 'PENDING_LIMIT' }); void this.afterEffects(m, eff, null); const ov = this.orders.get(r.hash); if (ov && ov.status !== 'FILLED') { ov.status = 'CANCELLED'; ov.reason = 'PENDING_LIMIT'; this.emitOrder(ov); } this.provStats.quotesWithdrawn++; }
   }
-  private async submitInner(a: Acct, req: SubmitReq, held = false): Promise<Result<{ hash: string; status: OrderStatus; rem: string; fills: string[]; effects: string[] }>> {
+  private async submitInner(a: Acct, req: SubmitReq, held = false): Promise<Result<{ hash: string; status: OrderStatus; rem: string; fills: string[]; /** where the order stands in the market's journal */ at?: { entry: number; entryHash: string }; effects: string[] }>> {
     const o = req.signed.order; const m = this.markets.get(o.marketId);
     if (!m) return this.fail('UNKNOWN_MARKET', 'unknown market');
     if (o.maker !== a.maker) return this.fail('FORBIDDEN_MAKER', 'the order maker is not the authenticated account'); // a key can only trade for its own account
@@ -357,7 +359,7 @@ export class OrderEntryService {
     // ---- cross-market collateral reservation
     if (!this.ensureCash(a, m, req.signed)) return this.fail('INSUFFICIENT_FUNDS', 'confirmed available balance does not cover this order across all markets');
     // ---- deterministic engine: signature, funds, fee cap, self-trade (also across accounts under common control)
-    const eff = this.run(m, { t: 'ORDER', ts: this.ts(), signed: req.signed, tif: req.tif ?? 'GTC', postOnly: !!req.postOnly });
+    const eff = this.run(m, { t: 'ORDER', ts: this.ts(), signed: req.signed, tif: req.tif ?? 'GTC', postOnly: !!req.postOnly }); const at = m.gw?.journal.last; // read at once: the next entry may follow in the same moment
     const rejected = eff.find((e) => e.e === 'REJECTED') as Extract<Effect, { e: 'REJECTED' }> | undefined;
     if (rejected) { if (wr) { wr.terminal = true; this.walletMaybeRelease(wr); } return this.fail(rejected.reason, `engine refused the order: ${rejected.reason}`); }
     const hash = (eff.find((e) => e.e === 'ACCEPTED') as Extract<Effect, { e: 'ACCEPTED' }>).hash;
@@ -365,7 +367,7 @@ export class OrderEntryService {
     this.clientIdx.set(`${a.accountId}|${req.clientOrderId}`, hash);
     const fillIds = await this.afterEffects(m, eff, a);
     this.stats.accepted++; const ov = this.orders.get(hash)!;
-    return { ok: true, hash, status: ov.status, rem: ov.rem.toString(), fills: fillIds, effects: eff.map((e) => e.e) };
+    return { ok: true, hash, status: ov.status, rem: ov.rem.toString(), fills: fillIds, ...(at ? { at } : {}), effects: eff.map((e) => e.e) };
   }
   private tick1(m: Mkt) { const nowS = this.ts(); const eff = this.run(m, { t: 'TICK', ts: nowS }); void this.afterEffects(m, eff, null); if (m.status !== 'RESOLVED') { const next: MarketStatus = nowS < m.cfg.opensAtS ? 'PENDING' : nowS >= m.cfg.cutoffS ? 'CLOSED' : m.eng.closed ? 'SOFT_CLOSED' : 'OPEN'; if (next !== m.status) { m.status = next; this.emit({ type: 'market', marketId: m.cfg.id, status: next }); } } }
 
@@ -536,9 +538,13 @@ export class OrderEntryService {
     if (amount > settledBacked) return rej('INSUFFICIENT_WITHDRAWABLE', `only ${(settledBacked > 0n ? settledBacked : 0n).toString()} is withdrawable now`);
     let free = this.unallocated(L); if (free < amount) for (const o of this.markets.values()) { const idle = this.idleConfirmed(L, o, a); if (idle <= 0n) continue; const t = idle < amount - free ? idle : amount - free; L.alloc.set(o.cfg.id, (L.alloc.get(o.cfg.id) ?? 0n) - t); free += t; this.pushSync(a, o); if (free >= amount) break; }
     if (free < amount) return rej('INSUFFICIENT_WITHDRAWABLE', 'cash is committed to open orders or pending fills');
-    const id = createHash('sha256').update(`${a.accountId}|${this.c.now()}|${L.wd.size}|${amount}`).digest('hex').slice(0, 16); const untilMs = this.c.now() + windowMs; if (this.c.locks) { try { await this.c.locks.put(a.accountId, id, amount, untilMs); } catch { return rej('SETTLEMENT_UNAVAILABLE', 'could not durably record the withdrawal lock'); } } /* durable BEFORE it is granted */ L.wd.set(id, { amount, untilMs }); this.prov?.setLocked(a.maker, cashAsset, this.wdLocked(L));
+    const id = createHash('sha256').update(`${a.accountId}|${this.c.now()}|${L.wd.size}|${amount}`).digest('hex').slice(0, 16); const untilMs = this.c.now() + windowMs; L.wd.set(id, { amount, untilMs }); this.prov?.setLocked(a.maker, cashAsset, this.wdLocked(L)); /* locked in memory BEFORE the database is asked: an order or a second withdrawal arriving meanwhile must not get the same money */ if (this.c.locks) { try { await this.c.locks.put(a.accountId, id, amount, untilMs); } catch { L.wd.delete(id); this.prov?.setLocked(a.maker, cashAsset, this.wdLocked(L)); for (const m of this.markets.values()) this.pushSync(a, m); return rej('SETTLEMENT_UNAVAILABLE', 'could not durably record the withdrawal lock'); } } /* durable BEFORE it is granted */
     return { ok: true, id, locked: amount.toString(), expiresAtMs: untilMs };
   }
+  /** The withdrawal locks of an account that are held right now. */
+  withdrawalLocks(accountId: string): { id: string; amount: bigint; untilMs: number }[] { const a = this.accts.get(accountId); return a ? [...this.ledgers.get(a.maker)!.wd].map(([id, w]) => ({ id, ...w })) : []; }
+  /** Keeps a lock longer (never shorter): the user is about to execute the withdrawal. False = the lock is gone or could not be recorded. */
+  async extendWithdrawal(accountId: string, id: string, untilMs: number): Promise<boolean> { const a = this.accts.get(accountId), w = a && this.ledgers.get(a.maker)!.wd.get(id); if (!w) return false; const was = w.untilMs; w.untilMs = Math.max(was, untilMs); if (this.c.locks) try { await this.c.locks.put(accountId, id, w.amount, w.untilMs); } catch { w.untilMs = was; return false; } return this.ledgers.get(a.maker)!.wd.has(id); }
   /** The chain executed the withdrawal (or the user cancelled it / it expired). Releasing a lock never creates cash; an executed withdrawal lowers the confirmed balance. */
   completeWithdrawal(accountId: string, id: string, executed: boolean): boolean {
     const a = this.accts.get(accountId); if (!a) return false; const L = this.ledgers.get(a.maker)!; const w = L.wd.get(id); if (!w) return false; L.wd.delete(id); this.prov?.setLocked(a.maker, cashAsset, this.wdLocked(L)); if (this.c.locks) void this.c.locks.del(id).catch((e) => log('warn', `withdrawal lock ${id} could not be deleted (it expires): ${redact(e).slice(0, 80)}`));

@@ -1,0 +1,130 @@
+Booting VM for replica 1
+ok   home: a card with prices for every market 48 markets
+ok   home: a card for every market is there
+ok   carousel: several markets, one in view 8 slides
+ok   carousel: moves on by itself
+ok   carousel: waits while the mouse is on it
+ok   carousel: dot 1 shows its market with a chart {"over":0,"wide":0,"line":4,"title":"US-Iran effective ceasefire continues through...?","foot":"$0 VolEnds Apr 1, 3:59 AM"}
+ok   carousel: dot 2 shows its market with a chart {"over":0,"wide":0,"line":2,"title":"Spurs vs. Hornets","foot":"$0 VolStarts in 10h 27m"}
+ok   carousel: dot 3 shows its market with a chart {"over":0,"wide":0,"line":2,"title":"BTC vs SOL","foot":"$0 VolReflector decides · 2:56"}
+ok   carousel: dot 4 shows its market with a chart {"over":0,"wide":0,"line":4,"title":"US-Cuba effective ceasefire continues through...?","foot":"$0 VolEnds Feb 1, 4:59 AM"}
+ok   carousel: dot 5 shows its market with a chart {"over":0,"wide":0,"line":2,"title":"Central Coast Mariners FC vs. Melbourne City FC","foot":"$0 VolStarts in 27:53"}
+ok   carousel: dot 6 shows its market with a chart {"over":0,"wide":0,"line":1,"title":"BTC Up or Down","foot":"$0 VolReflector decides · 2:51"}
+ok   carousel: dot 7 shows its market with a chart {"over":0,"wide":0,"line":4,"title":"French Presidential Election Winner","foot":"$0 VolEnds Apr 19, 3:59 AM"}
+ok   carousel: dot 8 shows its market with a chart {"over":0,"wide":0,"line":2,"title":"Lions vs. Bears","foot":"$0 VolStarts in 3d"}
+ok   carousel: after the last one comes the first
+ok   carousel: before the first one comes the last
+ok   carousel: stays where the user left it
+ok   home: hot topics and games beside it
+ok   home: the clock runs
+ok   home: a side opens its market with that side chosen
+ok   home: back returns to the cards
+ok   home: the card itself opens its market
+ok   home: the logo leads home
+ok   home: back from the leaderboard leads home
+ok   page Cryptocurrency
+ok   page Sports
+ok   page Politics
+ok   search finds a market
+ok   and opens it
+ok   watchlist keeps a bookmark
+ok   home: explanation names both ways of deciding
+ok   home: fits on a phone width 390
+ok   carousel: nothing sticks out on a phone 0 cards
+ok   home: fits on a tablet width 820
+ok   carousel: nothing sticks out on a tablet 0 cards
+ok   cards: a question shows its two most likely answers [[33,19],[88,76],[48,30],[30,16],[38,27],[25,19],[44,26],[86,11],[71,25],[22,20],[49,12],[62,53],[71,55],[39,32]]
+ok   cards: small 164 to 165 high
+ok   cards: nothing sticks out
+ok   dates: the buttons say only Yes and No Yes / No
+ok   dates: the mouse shows the price, the button keeps its size 34.5¢
+ok   dates: the same for No 69.5¢
+ok   dates: a click on No chooses No
+ok   question: every answer has its row with both prices 4 answers
+ok   question: the chart has a line for each answer, four at most 4 lines
+ok   question: the mouse shows all chances at that time
+ok   question: one hour can be chosen
+ok   question: another answer is chosen without leaving the page March 31, 2027
+ok   question: fits on a phone
+ok   question on a phone: a tap on No opens the sheet with No
+ok   question on a phone: a tap beside it closes the sheet
+90 sports and politics markets, 8 looked at
+ok   phone btc fits width 390
+ok   desk btc fits width 1280
+ok   desk btc: the buy panel is visible
+ok   phone btc: the buy panel is visible
+ok   phone btc: the sheet stands on the lower edge 551 to 844
+ok   desk btc-sol fits width 1280
+ok   desk btc-sol: the buy panel is visible
+ok   phone btc-sol fits width 390
+ok   desk leaderboard fits width 1280
+ok   phone btc-sol: the buy panel is visible
+ok   phone btc-sol: the sheet stands on the lower edge 551 to 844
+ok   desk portfolio fits width 1280
+ok   phone leaderboard fits width 390
+ok   desk sportspage fits width 1280
+ok   desk sportspage: the buy panel is visible
+ok   desk sportspage: the data source is not named
+ok   phone portfolio fits width 390
+ok   phone sportspage fits width 390
+ok   desk politics-985546 fits width 1280
+ok   phone sportspage: the buy panel is visible
+ok   desk politics-985546: the buy panel is visible
+ok   desk politics-985546: the data source is not named
+ok   phone sportspage: the sheet stands on the lower edge 551 to 844
+ok   phone sportspage: the data source is not named
+ok   phone politics-985546 fits width 390
+ok   desk politics-088504 fits width 1280
+ok   phone politics-985546: the buy panel is visible
+ok   phone politics-985546: the sheet stands on the lower edge 551 to 844
+ok   phone politics-985546: the data source is not named
+ok   desk politics-088504: the buy panel is visible
+ok   desk politics-088504: the data source is not named
+ok   phone politics-088504 fits width 390
+ok   phone politics-088504: the buy panel is visible
+ok   phone politics-088504: the sheet stands on the lower edge 551 to 844
+ok   phone politics-088504: the data source is not named
+ok   desk sports-909531 fits width 1280
+ok   desk sports-909531: the buy panel is visible
+ok   desk sports-909531: the data source is not named
+ok   phone sports-909531 fits width 390
+ok   phone sports-909531: the buy panel is visible
+ok   phone sports-909531: the sheet stands on the lower edge 551 to 844
+ok   phone sports-909531: the data source is not named
+ok   desk sports-985634 fits width 1280
+ok   desk sports-985634: the buy panel is visible
+ok   desk sports-985634: the data source is not named
+ok   phone sports-985634 fits width 390
+ok   phone sports-985634: the buy panel is visible
+ok   phone sports-985634: the sheet stands on the lower edge 531 to 844
+ok   phone sports-985634: the data source is not named
+ok   desk sports-116718 fits width 1280
+ok   desk sports-116718: the buy panel is visible
+ok   desk sports-116718: the data source is not named
+ok   phone sports-116718 fits width 390
+ok   phone sports-116718: the buy panel is visible
+ok   phone sports-116718: the sheet stands on the lower edge 531 to 844
+ok   phone sports-116718: the data source is not named
+ok   desk sports-936354 fits width 1280
+ok   desk sports-936354: the buy panel is visible
+ok   desk sports-936354: the data source is not named
+ok   phone sports-936354 fits width 390
+ok   phone sports-936354: the buy panel is visible
+ok   phone sports-936354: the sheet stands on the lower edge 551 to 844
+ok   phone sports-936354: the data source is not named
+ok   desk sports-316758 fits width 1280
+ok   desk sports-316758: the buy panel is visible
+ok   desk sports-316758: the data source is not named
+ok   phone sports-316758 fits width 390
+ok   phone sports-316758: the buy panel is visible
+ok   phone sports-316758: the sheet stands on the lower edge 551 to 844
+ok   phone sports-316758: the data source is not named
+ok   desk sports-603981 fits width 1280
+ok   desk sports-603981: the buy panel is visible
+ok   desk sports-603981: the data source is not named
+ok   phone sports-603981 fits width 390
+ok   phone sports-603981: the buy panel is visible
+ok   phone sports-603981: the sheet stands on the lower edge 551 to 844
+ok   phone sports-603981: the data source is not named
+ok   no errors inside the page
+PAGE TEST END: 127 ok, 0 failed (PREVIEW, home page only)

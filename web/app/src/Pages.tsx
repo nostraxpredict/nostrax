@@ -31,7 +31,7 @@ export function Page({ d, name, children }: { d: D.Demo; name: string; children:
     <main className="wrap page">
       <div className="breadcrumb">
         <button className="back" onClick={() => d.go(D.cameFrom)}>
-          <i className="chev left" /> {D.cameFrom === "Market" ? D.market.title : D.cameFrom === "NBA" ? "NBA" : "Markets"}
+          <i className="chev left" /> {D.cameFrom === "Market" ? D.market.title : D.cameFrom === "Sports" ? "Sports" : "Markets"}
         </button>
       </div>
       <h1>{name}</h1>

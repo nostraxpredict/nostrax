@@ -8,9 +8,16 @@ const teams: Record<string, [name: string, color: string, edge: string]> = {
   SAC: ["Sacramento Kings", "#5a2d81", "#b4bcc2"], SAS: ["San Antonio Spurs", "#000000", "#c4ced4"], TOR: ["Toronto Raptors", "#ce1141", "#000000"], UTA: ["Utah Jazz", "#3e2680", "#6cace4"], WAS: ["Washington Wizards", "#002b5c", "#e31837"],
 };
 const other: Record<string, string> = { GS: "GSW", NY: "NYK", SA: "SAS", NO: "NOP", UTAH: "UTA", WSH: "WAS", BRK: "BKN", PHO: "PHX", CHO: "CHA" };
-/** a team we do not know (another league) keeps its own label and a neutral colour */
-export const team = (label: string, name = label) => {
+export const quiet = ["#3b4a6b", "#6b3b4a", "#3b6b5a", "#6b5a3b", "#553b6b", "#3b5f6b", "#6b4a3b", "#4a5a2f"];
+/** "LAL" and "Lakers" are the same NBA team. Teams of other leagues keep their own name, with a calm colour that is always the same for that name. */
+export const team = (label: string, name = label, nba = false) => {
   const code = label.toUpperCase(),
-    t = teams[other[code] ?? code];
-  return { code: label, name: t?.[0] ?? name, color: t?.[1] ?? "#555", edge: t?.[2] ?? "#777" };
+    key = nba ? (teams[other[code] ?? code] ? (other[code] ?? code) : Object.keys(teams).find((k) => teams[k]![0].endsWith(" " + label))) : undefined,
+    t = key ? teams[key] : undefined;
+  if (t) return { code: label.length > 4 ? key! : label, name: t[0], color: t[1], edge: t[2] };
+  const words = name.replace(/\(.*?\)/g, "").split(/[^\p{L}\p{N}]+/u).filter((w) => w && !/^(fc|afc|cf|sc|the)$/i.test(w));
+  const short = label.length <= 4 ? label : words.length > 1 ? words.slice(0, 3).map((w) => w[0]).join("") : (words[0] ?? label).slice(0, 3);
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.codePointAt(0)!) >>> 0;
+  return { code: short.toUpperCase(), name, color: quiet[h % quiet.length]!, edge: "#8a93a8" };
 };

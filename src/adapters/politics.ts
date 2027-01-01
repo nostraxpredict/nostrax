@@ -8,7 +8,7 @@ export const POLITICS_VOID_GRACE_MS = 60 * DAY; const MAX_VOID_DELAY_MS = 400 * 
 export const politicsAdapter: CategoryAdapter = {
   id: 'politics', supports: (c) => c.marketVariant === 'DEFAULT' && (c.tags ?? []).some((t) => t.id === '1' && t.name === 'Politics'),
   normalize(cat: ProviderCategory): AdapterOutput {
-    const specs: MarketSpec[] = [], rejected: RejectedMarket[] = []; const opens = Date.parse(cat.publishedAt ?? cat.createdAt ?? cat.startsAt), catEnd = Date.parse(cat.endsAt);
+    const poly = (cat as { source?: unknown }).source === 'polymarket'; const specs: MarketSpec[] = [], rejected: RejectedMarket[] = []; const opens = Date.parse(cat.publishedAt ?? cat.createdAt ?? cat.startsAt), catEnd = Date.parse(cat.endsAt);
     for (const m of cat.markets) {
       const fail = (reason: string) => rejected.push({ providerMarketId: String(m.id), providerCategorySlug: cat.slug, reason }); if (cat.resolutionProvider !== 'THREE_PO') { fail(`decided by '${cat.resolutionProvider}' alone, not through the UMA process`); continue; }
       const o = [...m.outcomes].sort((a, b) => a.indexSet - b.indexSet); if (o.length !== 2 || o[0]!.indexSet !== 1 || o[1]!.indexSet !== 2 || o[0]!.name !== 'Yes' || o[1]!.name !== 'No') { fail('outcomes must be Yes/No'); continue; }
@@ -16,8 +16,8 @@ export const politicsAdapter: CategoryAdapter = {
       // "... by January 31, 2027?" ends trading on that day, even if the group of markets runs longer
       const own = /\bby ((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4})\b/.exec(m.question); const ownEnd = own ? datesIn(own[1]!)[0]! + 60_000 : null; const cutoff = ownEnd !== null ? Math.min(ownEnd, catEnd) : catEnd; if (cutoff <= opens) { fail('the market ends before it opens'); continue; }
       const last = Math.max(cutoff, ...datesIn(rules)); const voidAt = last + POLITICS_VOID_GRACE_MS; if (voidAt - cutoff > MAX_VOID_DELAY_MS) { fail('the rules name a date too far after the end of trading'); continue; }
-      specs.push({ specVersion: 1, provider: 'predict.fun', providerMarketId: String(m.id), providerCategoryId: String(cat.id), providerCategorySlug: cat.slug, category: 'POLITICS', marketType: 'POLITICS_BINARY', question: m.question, rulesText: rules, outcomes: o.map((x, i) => ({ index: i, label: x.name, providerOutcomeId: x.onChainId ?? undefined, ref: { indexSet: x.indexSet } })), voidPayout: [500_000, 500_000],
-        timing: { publishedAt: cat.publishedAt ? iso(cat.publishedAt) : undefined, opensAt: iso(new Date(opens)), tradingCutoff: iso(new Date(cutoff)), noResultDeadline: iso(new Date(voidAt)) }, resolutionSource: { provider: 'THREE_PO', config: { process: 'UMA_OPTIMISTIC_ORACLE' } }, collateral: { asset: COLLATERAL_ASSET },
+      specs.push({ specVersion: 1, provider: poly ? 'polymarket' : 'predict.fun', providerMarketId: String(m.id), providerCategoryId: String(cat.id), providerCategorySlug: cat.slug, category: 'POLITICS', marketType: 'POLITICS_BINARY', question: m.question, rulesText: rules, outcomes: o.map((x, i) => ({ index: i, label: x.name, providerOutcomeId: x.onChainId ?? undefined, ref: { indexSet: x.indexSet } })), voidPayout: [500_000, 500_000],
+        timing: { publishedAt: cat.publishedAt ? iso(cat.publishedAt) : undefined, opensAt: iso(new Date(opens)), tradingCutoff: iso(new Date(cutoff)), noResultDeadline: iso(new Date(voidAt)) }, resolutionSource: poly ? { provider: 'UMA', config: { process: 'UMA_OPTIMISTIC_ORACLE', check: 'POLYGON_PAYOUT' } } : { provider: 'THREE_PO', config: { process: 'UMA_OPTIMISTIC_ORACLE' } }, collateral: { asset: COLLATERAL_ASSET },
         details: { group: cat.slug, groupTitle: cat.title, option: m.title, exclusive: cat.isNegRisk === true, providerRefs: { conditionId: m.conditionId, oracleQuestionId: m.oracleQuestionId ?? null } }, ruleFlags: [] });
     } return { specs, rejected };
   },

@@ -1,0 +1,87 @@
+FAIL home: a card with prices for every market 24 markets
+ok   home: the large cards say who decides
+ok   home: the large cards show charts 2 lines
+ok   home: the clock runs
+ok   home: a side opens its market with that side chosen
+ok   home: back returns to the cards
+ok   home: the card itself opens its market
+ok   home: the logo leads home
+ok   home: back from the leaderboard leads home
+ok   page Cryptocurrency
+ok   page Sports
+ok   page Politics
+ok   search finds a market
+ok   and opens it
+ok   watchlist keeps a bookmark
+ok   home: explanation names both ways of deciding
+ok   home: fits on a phone width 390
+ok   home: fits on a tablet width 820
+45 sports and politics markets, 8 looked at
+ok   phone btc fits width 390
+ok   phone btc: the buy panel is visible
+ok   desk btc fits width 1280
+ok   desk btc: the buy panel is visible
+ok   phone btc-sol fits width 390
+ok   phone btc-sol: the buy panel is visible
+ok   desk btc-sol fits width 1280
+ok   desk btc-sol: the buy panel is visible
+ok   phone leaderboard fits width 390
+ok   desk leaderboard fits width 1280
+ok   phone portfolio fits width 390
+ok   desk portfolio fits width 1280
+ok   phone sportspage fits width 390
+ok   phone sportspage: the buy panel is visible
+ok   phone sportspage: the data source is not named
+ok   desk sportspage fits width 1280
+ok   desk sportspage: the buy panel is visible
+ok   desk sportspage: the data source is not named
+ok   phone politics-985546 fits width 390
+ok   phone politics-985546: the buy panel is visible
+ok   phone politics-985546: the data source is not named
+ok   phone politics-088504 fits width 390
+ok   phone politics-088504: the buy panel is visible
+ok   phone politics-088504: the data source is not named
+ok   phone sports-501750 fits width 390
+ok   phone sports-501750: the buy panel is visible
+ok   phone sports-501750: the data source is not named
+ok   desk politics-985546 fits width 1280
+ok   desk politics-985546: the buy panel is visible
+ok   desk politics-985546: the data source is not named
+ok   phone sports-990497 fits width 390
+ok   phone sports-990497: the buy panel is visible
+ok   phone sports-990497: the data source is not named
+ok   phone sports-504107 fits width 390
+ok   desk politics-088504 fits width 1280
+ok   phone sports-504107: the buy panel is visible
+ok   phone sports-504107: the data source is not named
+ok   desk politics-088504: the buy panel is visible
+ok   desk politics-088504: the data source is not named
+ok   phone sports-283689 fits width 390
+ok   phone sports-283689: the buy panel is visible
+ok   phone sports-283689: the data source is not named
+ok   desk sports-501750 fits width 1280
+ok   desk sports-501750: the buy panel is visible
+ok   desk sports-501750: the data source is not named
+ok   phone sports-807769 fits width 390
+ok   phone sports-807769: the buy panel is visible
+ok   phone sports-807769: the data source is not named
+ok   desk sports-990497 fits width 1280
+ok   desk sports-990497: the buy panel is visible
+ok   desk sports-990497: the data source is not named
+ok   phone sports-283641 fits width 390
+ok   phone sports-283641: the buy panel is visible
+ok   phone sports-283641: the data source is not named
+ok   desk sports-504107 fits width 1280
+ok   desk sports-504107: the buy panel is visible
+ok   desk sports-504107: the data source is not named
+ok   desk sports-283689 fits width 1280
+ok   desk sports-283689: the buy panel is visible
+ok   desk sports-283689: the data source is not named
+ok   desk sports-807769 fits width 1280
+ok   desk sports-807769: the buy panel is visible
+ok   desk sports-807769: the data source is not named
+ok   desk sports-283641 fits width 1280
+ok   desk sports-283641: the buy panel is visible
+ok   desk sports-283641: the data source is not named
+ok   no errors inside the page
+PAGE TEST END: 84 ok, 1 failed (PREVIEW, home page only)

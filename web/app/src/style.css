@@ -1233,7 +1233,7 @@
   background: #d43c49;
 }
 .ui .historyResult[aria-pressed="true"] {
-  outline: 2px solid var(--blue);
+  outline: 2px solid #d0d0d0;
   outline-offset: 2px;
 }
 .ui .roundTime {
@@ -1419,7 +1419,7 @@
 .ui .roundResult small {
   margin-top: 12px;
 }
-@media (max-width: 850px) {
+@media (max-width: 900px) {
   .ui .cryptoLayout {
     display: flex;
     flex-direction: column;
@@ -1483,7 +1483,6 @@
 .ui h3 a,
 .ui .cryptoMetrics strong,
 .ui .score,
-.ui .readout b,
 .ui .gauge b {
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -1533,22 +1532,7 @@
   background: var(--gold);
   box-shadow: 0 0 0 3px #fdda2430;
 }
-.ui .duet {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-  margin: 0 0 32px;
-}
-.ui .focusMarket {
-  background: var(--chip);
-  border-radius: 21px;
-  padding: 23px 27px 25px;
-  cursor: pointer;
-  min-width: 0;
-}
-.ui .category,
-.ui .spin,
-.ui .spin button {
+.ui .category {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1556,65 +1540,6 @@
 .ui .category {
   font-weight: 600;
   font-size: 15px;
-}
-.ui .spin {
-  gap: 5px;
-}
-.ui .spin button {
-  height: 29px;
-  width: 29px;
-  justify-content: center;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-}
-.ui .spin button:first-child {
-  border: 0;
-  margin-right: 5px;
-}
-.ui .spin button:hover {
-  background: var(--gold);
-  color: #0f0f0f;
-}
-.ui .readout {
-  margin: 19px 0 0;
-  align-items: flex-end;
-}
-.ui .readout > div:last-child {
-  text-align: right;
-  white-space: nowrap;
-}
-.ui .readout h2,
-.ui .readout a,
-.ui .readout small {
-  font-size: clamp(14px, 1.28vw, 18px);
-  font-weight: 600;
-  color: var(--mut);
-  letter-spacing: -0.015em;
-}
-.ui .readout b {
-  display: block;
-  font-size: clamp(30px, 3.2vw, 46px);
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
-.ui .focusMarket .plot {
-  margin: 15px 0 20px;
-  cursor: pointer;
-}
-.ui .focusMarket .graph {
-  height: 152px;
-  margin-right: 82px;
-}
-.ui .focusMarket .axis {
-  margin: 9px 82px 0 0;
-}
-.ui .focusMarket .target small {
-  background: var(--chip);
-  color: var(--ink);
-  font-size: 11px;
-}
-.ui .focusMarket .gridline {
-  border-color: color-mix(in srgb, var(--mut) 18%, transparent);
 }
 .ui .endteam b {
   font-size: 24px;
@@ -1626,8 +1551,7 @@
   box-shadow: 0 0 0 1.5px #0f0f0f;
   pointer-events: none;
 }
-.ui .card .actions button,
-.ui .focusMarket .actions button {
+.ui .card .actions button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1636,19 +1560,9 @@
   color: var(--ink) !important;
   border-radius: 10px;
 }
-.ui .focusMarket .actions button {
-  background: var(--bg) !important;
-  font-size: 16px;
-  padding: 13px 3px;
-}
-.ui .focusMarket .actions button:first-child,
-.ui .card .actions button:hover,
-.ui .focusMarket .actions button:hover {
+.ui .card .actions button:hover {
   background: var(--gold) !important;
   color: #0f0f0f !important;
-}
-.ui .focusMarket .actions button:hover {
-  filter: brightness(0.95);
 }
 .ui #all h2 {
   font-size: 24px;
@@ -1693,16 +1607,10 @@
   background: var(--bg);
 }
 .ui :focus-visible {
-  outline: 2px solid #a68600;
-  outline-offset: 3px;
+  outline: 1px solid #8a8a8a;
+  outline-offset: 2px;
 }
 @media (max-width: 1050px) {
-  .ui .focusMarket {
-    padding: 18px;
-  }
-  .ui .duet {
-    gap: 12px;
-  }
 
   .ui .card {
     padding: 13px;
@@ -1712,24 +1620,6 @@
   }
 }
 @media (max-width: 800px) {
-  .ui .duet {
-    grid-template-columns: 1fr;
-    margin-bottom: 21px;
-  }
-  .ui .focusMarket .graph {
-    height: 124px;
-  }
-  .ui .readout {
-    margin-top: 14px;
-  }
-  .ui .readout b {
-    font-size: 34px;
-  }
-
-  .ui .focusMarket .actions button {
-    padding: 10px 0;
-    font-size: 15px;
-  }
   .ui .matchbody > .plot {
     padding: 15px;
   }
@@ -1743,41 +1633,6 @@
   }
 }
 @media (max-width: 500px) {
-  .ui .duet {
-    display: flex;
-    overflow: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: thin;
-    padding-bottom: 6px;
-  }
-  .ui .focusMarket {
-    flex: none;
-    width: 96%;
-    scroll-snap-align: start;
-    padding: 15px;
-  }
-  .ui .readout b {
-    font-size: clamp(24px, 7.3vw, 34px);
-  }
-  .ui .readout a,
-  .ui .readout small {
-    font-size: 13px;
-  }
-  .ui .focusMarket .graph,
-  .ui .focusMarket .axis {
-    margin-right: 67px;
-  }
-  .ui .focusMarket .endteam {
-    left: calc(100% + 8px);
-    font-size: 11px;
-    width: 56px;
-  }
-  .ui .focusMarket .endteam b {
-    font-size: 20px;
-  }
-  .ui .focusMarket .gridline span {
-    font-size: 10px;
-  }
   .ui .category {
     font-size: 13px;
   }
@@ -1795,66 +1650,11 @@
     display: none;
   }
 }
-.ui .focusMarket .target small {
-  z-index: 1;
-  top: 0;
-  border-radius: 4px;
-  padding: 2px 5px;
-  background: var(--ink);
-  color: var(--bg);
-  pointer-events: none;
-}
-.ui .focusMarket .target {
-  pointer-events: none;
-}
-.ui .focusMarket .cross {
-  z-index: 2;
-}
-.ui .featuredSwitch {
-  display: none;
-}
-@media (max-width: 500px) {
-  .ui .featuredSwitch {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  .ui .featuredSwitch button {
-    flex: 1;
-    padding: 7px 8px;
-    color: var(--mut);
-    border-bottom: 2px solid var(--line);
-  }
-  .ui .featuredSwitch button[aria-pressed="true"] {
-    color: var(--ink);
-    border-color: var(--gold);
-  }
-  .ui .duet {
-    display: block;
-    overflow: visible;
-    padding: 0;
-  }
-  .ui .duet .focusMarket {
-    width: 100%;
-  }
-}
 
-.ui .focusMarket,
 .ui .cryptoConsole,
 .ui .matchbody > .plot {
   background: #141414;
   box-shadow: inset 0 0 0 1px var(--line);
-}
-.ui .focusMarket .actions button:not(:first-child) {
-  background: #292929 !important;
-}
-.ui .focusMarket .actions button:not(:first-child):hover {
-  background: #383838 !important;
-  color: white !important;
-}
-.ui .focusMarket .target small {
-  background: #303030;
-  color: white;
 }
 .ui .topics .selected,
 .ui .roundTime[aria-pressed="true"] {
@@ -1872,9 +1672,6 @@
 }
 .ui .card {
   background: #141414;
-}
-.ui .focusMarket .plot {
-  background: transparent;
 }
 .ui .brand {
   width: 185px;
@@ -2084,27 +1881,19 @@
   height: 38px;
 }
 /* cards: the title covers the card, the buttons lie above it */
-.ui .card,
-.ui .focusMarket {
+.ui .card {
   position: relative;
 }
-.ui .card h3 a::after,
-.ui .focusMarket h2 a::after {
+.ui .card h3 a::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
 }
 .ui .card .actions,
-.ui .card .save,
-.ui .focusMarket .actions,
-.ui .focusMarket .spin {
+.ui .card .save {
   position: relative;
   z-index: 3;
-}
-.ui .focusMarket .plot {
-  position: relative;
-  z-index: 2;
 }
 .ui .card:hover {
   border-color: #6b5f1d;
@@ -2145,38 +1934,12 @@
   margin-left: auto;
 }
 .ui .tile-time,
-.ui .readout b,
 .ui .actions strong {
   font-variant-numeric: tabular-nums;
 }
 .ui .actions strong {
   font-weight: inherit;
   margin-left: 3px;
-}
-.ui .duet.single {
-  grid-template-columns: 1fr;
-}
-.ui .readout > div:first-child {
-  min-width: 0;
-}
-.ui .readout h2 {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ui .readout h2 a:hover {
-  color: var(--ink);
-}
-.ui .readout b {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ui .focusMarket .decides {
-  margin: 12px 0 0;
-  font-size: 12px;
-  text-align: center;
 }
 .ui .listHead {
   margin-bottom: 16px;
@@ -2580,10 +2343,6 @@
   }
 }
 @media (max-width: 500px) {
-  .ui .duet.showingEvents .focusMarket:first-child,
-  .ui .duet:not(.showingEvents):not(.single) .focusMarket:last-child {
-    display: none;
-  }
   .ui .plot.tall {
     padding: 12px 10px 0;
   }
@@ -2672,9 +2431,6 @@
   display: block;
   margin-top: 8px;
 }
-.ui .readout .gameLabel {
-  font-size: 16px;
-}
 .ui .gameNote {
   margin: auto 0 0;
   padding: 11px 0;
@@ -2718,4 +2474,1211 @@
 }
 .ui .scoreboard .badge.big {
   border-width: 3px;
+}
+
+/* sports page: many games in one list */
+.ui .gameLine {
+  margin-bottom: 12px;
+}
+.ui .gameLine.isChosen {
+  border-color: var(--gold);
+}
+.ui .gameLine .yesno {
+  display: flex;
+  gap: 8px;
+}
+.ui .gameLine .teamName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .ui .gamerow.question {
+    display: block;
+  }
+  .ui .gamerow.question .yesno {
+    margin-top: 10px;
+  }
+  .ui .gamerow.question .odd {
+    flex: 1;
+  }
+}
+
+/* several dates or names of one question; the spread of a game */
+.ui .choice {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.ui .choice .odd {
+  min-width: 82px;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+.ui .partRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.ui .partRow > a {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ui .partsList {
+  margin-bottom: 16px;
+  padding: 10px 16px;
+}
+.ui .partsList .partRow {
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.ui .partsList .partRow.isChosen {
+  background: var(--line);
+}
+.ui .several .partRow {
+  gap: 8px;
+  font-size: 13px;
+}
+.ui .several .partRow .odd {
+  min-width: 0;
+  padding: 5px 7px;
+  font-size: 11px;
+}
+.ui .choice.yn .odd {
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  border-color: transparent;
+  font-weight: 600;
+}
+.ui .several .choice.yn .odd {
+  min-width: 52px;
+}
+/* word and price lie on top of each other, so the button keeps its size */
+.ui .choice.yn .odd > * {
+  grid-area: 1 / 1;
+  color: inherit;
+  font-size: inherit;
+}
+.ui .choice.yn .odd b {
+  visibility: hidden;
+}
+.ui .choice.yn .yes {
+  background: rgba(24, 160, 104, 0.18);
+  color: #35d08e;
+}
+.ui .choice.yn .no {
+  background: rgba(224, 62, 76, 0.18);
+  color: #ff7380;
+}
+.ui .choice.yn .yes.chosen {
+  background: #128356;
+  color: #fff;
+}
+.ui .choice.yn .no.chosen {
+  background: #d43c49;
+  color: #fff;
+}
+.ui .choice.yn .odd:focus-visible span {
+  visibility: hidden;
+}
+.ui .choice.yn .odd:focus-visible b {
+  visibility: visible;
+}
+@media (hover: hover) {
+  .ui .choice.yn .yes:hover:enabled {
+    background: #128356;
+    color: #fff;
+  }
+  .ui .choice.yn .no:hover:enabled {
+    background: #d43c49;
+    color: #fff;
+  }
+  .ui .choice.yn .odd:hover:enabled span {
+    visibility: hidden;
+  }
+  .ui .choice.yn .odd:hover:enabled b {
+    visibility: visible;
+  }
+}
+.ui .spreadRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+}
+.ui .spreadRow .odd {
+  min-width: 128px;
+}
+@media (max-width: 640px) {
+  .ui .spreadRow .odd {
+    min-width: 0;
+  }
+  .ui .partsList {
+    padding: 8px 6px;
+  }
+  .ui .partsList .partRow {
+    gap: 8px;
+  }
+  .ui .partsList .odd {
+    min-width: 0;
+    padding: 8px 7px;
+    font-size: 12px;
+  }
+}
+.ui .length {
+  display: table;
+  margin-top: 5px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* small cards: picture and title, two rows or two buttons, one line below */
+.ui .cards {
+  gap: 12px;
+}
+.ui .card {
+  min-height: 164px;
+  padding: 12px;
+  gap: 10px;
+  border-radius: 14px;
+}
+.ui .card h3,
+.ui .card h3 a {
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.ui .card .tileHead {
+  min-height: 38px;
+}
+.ui .card .tileHead h3 {
+  align-self: center;
+}
+.ui .card .tileHead h3 > a {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.ui .card.several .tileHead h3 > a {
+  -webkit-line-clamp: 2;
+}
+.ui .card .length {
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+}
+.ui .card .teams {
+  gap: 10px;
+}
+.ui .card .teams b,
+.ui .card .partRow b {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ui .card .gauge {
+  font-size: 14px;
+}
+.ui .card .actions {
+  gap: 8px;
+}
+.ui .card .actions button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 38px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+/* name and price lie on top of each other, so the button keeps its size */
+.ui .card .actions button > * {
+  grid-area: 1 / 1;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ui .card .actions strong {
+  visibility: hidden;
+}
+.ui .card .actions .yes {
+  background: rgba(24, 160, 104, 0.18) !important;
+  color: #35d08e !important;
+}
+.ui .card .actions .no {
+  background: rgba(224, 62, 76, 0.18) !important;
+  color: #ff7380 !important;
+}
+.ui .card .actions .side {
+  background: color-mix(in srgb, var(--side) 34%, #1d1d1d) !important;
+  color: color-mix(in srgb, var(--side) 30%, #fff) !important;
+}
+.ui .card .actions button:focus-visible span {
+  visibility: hidden;
+}
+.ui .card .actions button:focus-visible strong {
+  visibility: visible;
+}
+@media (hover: hover) {
+  .ui .card .actions button:hover span {
+    visibility: hidden;
+  }
+  .ui .card .actions button:hover strong {
+    visibility: visible;
+  }
+  .ui .card .actions .yes:hover {
+    background: #128356 !important;
+    color: #fff !important;
+  }
+  .ui .card .actions .no:hover {
+    background: #d43c49 !important;
+    color: #fff !important;
+  }
+  .ui .card .actions .side:hover {
+    background: color-mix(in srgb, var(--side) 75%, #333) !important;
+    color: #fff !important;
+  }
+}
+.ui .card .partRows {
+  display: grid;
+  gap: 8px;
+}
+.ui .card.several .partRow {
+  padding: 0;
+  gap: 8px;
+}
+.ui .card.several .partRow > a {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ui .card.several .choice {
+  gap: 4px;
+}
+.ui .card.several .choice.yn .odd {
+  min-width: 46px;
+  min-height: 0;
+  height: 28px;
+  border: 0;
+  box-shadow: none;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.ui .card .tileFoot {
+  margin-top: auto;
+  gap: 8px;
+}
+.ui .card .actions + .tileFoot {
+  margin-top: 0;
+}
+
+/* a politics question with several answers: one chart, one row for each answer */
+.ui .questionChart {
+  margin-bottom: 6px;
+}
+.ui .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: var(--mut);
+  font-size: 13px;
+}
+.ui .legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ui .legend b {
+  color: var(--ink);
+}
+.ui .legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.ui .questionChart .plot.tall {
+  padding: 26px 0 0;
+}
+.ui .questionChart .plot.tall .graph,
+.ui .questionChart .plot.tall .axis {
+  margin-right: 46px;
+}
+.ui .questionChart .point {
+  background: var(--gold);
+}
+.ui .cross em {
+  position: absolute;
+  left: 9px;
+  transform: translateY(-50%);
+  padding: 2px 7px;
+  border-left: 4px solid;
+  border-radius: 4px;
+  background: #262626;
+  color: var(--ink);
+  font-size: 12px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.ui .cross em.before {
+  left: auto;
+  right: 9px;
+}
+.ui .questionChart .cross > span {
+  top: -24px;
+}
+.ui .questionTools {
+  padding: 16px 0 12px;
+  color: var(--mut);
+  font-size: 13px;
+}
+.ui .questionTools > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ui .questionTools b {
+  color: var(--ink);
+  margin-right: 6px;
+}
+.ui .spans button {
+  padding: 5px 7px;
+  border-radius: 7px;
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ui .spans button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--chip);
+}
+.ui .partsList.answers {
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.ui .partsList.answers .partRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px auto;
+  gap: 14px;
+  padding: 12px 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+.ui .partsList.answers .partRow.isChosen {
+  background: none;
+}
+.ui .answer a {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ui .answer small {
+  display: block;
+  margin-top: 3px;
+}
+.ui .odds {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.ui .odds b {
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ui .odds small {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ui .partsList.answers .choice {
+  gap: 8px;
+}
+.ui .partsList.answers .odd {
+  justify-content: center;
+  gap: 5px;
+  width: 126px;
+  min-width: 0;
+  height: 46px;
+  padding: 0 6px;
+  border: 0;
+  box-shadow: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ui .partsList.answers .odd span {
+  font-size: inherit;
+  opacity: 0.9;
+}
+.ui .partsList.answers .odd i {
+  font-style: normal;
+}
+.ui .partsList.answers .yes {
+  background: rgba(24, 160, 104, 0.18);
+  color: #35d08e;
+}
+.ui .partsList.answers .no {
+  background: rgba(224, 62, 76, 0.18);
+  color: #ff7380;
+}
+.ui .partsList.answers .yes.chosen {
+  background: #128356;
+  color: #fff;
+}
+.ui .partsList.answers .no.chosen {
+  background: #d43c49;
+  color: #fff;
+}
+@media (hover: hover) {
+  .ui .partsList.answers .yes:hover:enabled {
+    background: #128356;
+    color: #fff;
+  }
+  .ui .partsList.answers .no:hover:enabled {
+    background: #d43c49;
+    color: #fff;
+  }
+}
+@media (max-width: 1150px) {
+  .ui .partsList.answers .odd {
+    width: 98px;
+  }
+  .ui .partsList.answers .odd i {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .ui .partsList.answers .partRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .ui .partsList.answers .choice {
+    grid-column: 1 / -1;
+  }
+  .ui .partsList.answers .odd {
+    flex: 1;
+    width: auto;
+    height: 42px;
+    font-size: 14px;
+  }
+  .ui .questionTools {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+.ui .question .ticket .outcomes button[aria-pressed="true"] {
+  background: #128356 !important;
+  color: #fff !important;
+}
+.ui .question .ticket .outcomes button:last-child[aria-pressed="true"] {
+  background: #d43c49 !important;
+}
+
+/* phones: the ticket is a sheet that slides up when a side is tapped */
+.ui .dollar,
+.ui .buyBar {
+  display: none;
+}
+@media (max-width: 900px) {
+  .ui .tradeBox {
+    display: none;
+  }
+  .ui .sheet.show {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 30;
+    max-width: 560px;
+    max-height: 90dvh;
+    margin: 0 auto;
+    padding: 0 18px calc(16px + env(safe-area-inset-bottom));
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-radius: 22px 22px 0 0;
+    background: #181818;
+    animation: sheetUp 0.22s ease-out;
+  }
+  .ui .sheet.show > .closeBet {
+    display: grid;
+    place-items: center;
+    position: static;
+    flex: none;
+    width: 100%;
+    height: 24px;
+  }
+  .ui .sheet.show .closeBet span {
+    width: 54px;
+    height: 4px;
+    border-radius: 8px;
+    background: #3a3a3a;
+  }
+  .ui .sheet.show .ticket,
+  .ui .sheet.show #manualPanel {
+    display: contents;
+  }
+  .ui .sheet.show > .cryptoTradeTitle {
+    order: 2;
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .ui .sheet.show .ticket > * {
+    order: 8;
+  }
+  .ui .sheet.show .ticket > .trade-tabs {
+    order: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .ui .sheet.show .trade-tabs .tabs button {
+    margin: 0 4px 0 0;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 20px;
+    font-size: 14px;
+  }
+  .ui .sheet.show .trade-tabs .tabs button[aria-pressed="true"] {
+    background: #2c2c2c;
+  }
+  .ui .sheet.show .select-wrap select {
+    background: transparent;
+    font-size: 14px;
+  }
+  .ui .sheet.show #manualPanel > label {
+    order: 3;
+    gap: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+    font-size: 13px;
+    color: var(--mut);
+  }
+  .ui .sheet.show #manualPanel > label > span {
+    order: 3;
+    flex-basis: 100%;
+    text-align: center;
+    font-size: 0;
+  }
+  .ui .sheet.show #manualPanel > label > span small {
+    font-size: 13px;
+  }
+  .ui .sheet.show .dollar {
+    display: block;
+    font-size: 54px;
+    line-height: 1.1;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .ui .sheet.show .ticket #amount {
+    width: calc(var(--signs) * 1ch + 2px);
+    max-width: 82%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    text-align: center;
+    font-size: 54px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .ui .sheet.show .ticket > .outcomes {
+    order: 4;
+    align-self: center;
+    display: flex;
+    gap: 0;
+    width: auto;
+    max-width: 100%;
+    margin: 18px 0 4px;
+    padding: 4px;
+    border-radius: 24px;
+    background: #262626;
+  }
+  .ui .sheet.show .ticket > .outcomes button {
+    width: auto;
+    min-width: 92px;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 20px;
+    background: transparent;
+    box-shadow: none;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ui .sheet.show .increments {
+    order: 5;
+    justify-content: center;
+    margin: 14px 0 4px;
+  }
+  .ui .sheet.show .increments .chip {
+    padding: 8px 11px;
+    border: 1px solid var(--line);
+    background: transparent;
+    font-size: 13px;
+  }
+  .ui .sheet.show .summary {
+    order: 6;
+    font-size: 13px;
+    line-height: 1.8;
+  }
+  .ui .sheet.show .ticket .primary.wide {
+    order: 7;
+    flex: none;
+    min-height: 48px;
+    margin-top: 8px;
+    font-size: 16px;
+  }
+  .ui .sheet.show .ticket > .tap {
+    order: 5;
+  }
+  .ui .buyBar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    padding: 10px 3%;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+  }
+  .ui .buyBar small {
+    padding: 10px;
+    color: var(--mut);
+  }
+  .ui .barBuy {
+    flex: 1;
+    max-width: 280px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--gold);
+    color: #0f0f0f;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .ui .barBuy + .barBuy {
+    background: #2c2c2c;
+    color: var(--ink);
+  }
+  .ui .barBuy.yes {
+    background: #128356;
+    color: #fff;
+  }
+  .ui .barBuy.no {
+    background: #d43c49;
+    color: #fff;
+  }
+  .ui .cryptoEvent {
+    padding-bottom: 70px;
+  }
+}
+@media (max-width: 750px) {
+  .ui .buyBar {
+    bottom: calc(57px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui .sheet.show {
+    animation: none;
+  }
+}
+@keyframes sheetUp {
+  from {
+    transform: translateY(60%);
+    opacity: 0.4;
+  }
+}
+
+/* the front of the home page: a carousel and what is hot */
+.ui .front {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 318px;
+  gap: 34px;
+  margin-bottom: 34px;
+}
+.ui .front > .stage:only-child {
+  grid-column: 1/-1;
+}
+.ui .stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ui .stageTrack {
+  flex: 1;
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  background: #171717;
+}
+.ui .stageTrack::-webkit-scrollbar {
+  display: none;
+}
+.ui .stageCard {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
+  min-height: 430px;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 26px 18px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.ui .stageHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+}
+.ui .stageHead > div {
+  flex: 1;
+  min-width: 0;
+}
+.ui .stageHead small {
+  color: var(--mut);
+  font-size: 13px;
+}
+.ui .stageHead h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ui .stageHead h2 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.ui .stageHead .save,
+.ui .stageRow a,
+.ui .stageCard .actions,
+.ui .stageCard .graph {
+  position: relative;
+  z-index: 2;
+}
+.ui .stageBody {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 32px;
+  padding: 14px 0 12px;
+}
+.ui .stageSide {
+  display: flex;
+  flex-direction: column;
+}
+.ui .stageRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 500;
+}
+.ui .stageRow a,
+.ui .stageRow > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ui .stageRow a:hover,
+.ui .hotRow a:hover,
+.ui .hotGame a:hover {
+  text-decoration: underline;
+}
+.ui .stageRow > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ui .stageRow b {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.ui .stageRow.quiet {
+  color: var(--mut);
+  font-size: 14px;
+}
+.ui .stageRow.quiet b {
+  font-size: 15px;
+}
+.ui .stageMore {
+  color: var(--mut);
+  padding-top: 11px;
+}
+.ui .stageCard .actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+.ui .stageCard .actions .outcome {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 6px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: color-mix(in srgb, var(--side, #444) 82%, #000);
+  font-size: 15px;
+}
+.ui .stageCard .actions .outcome:hover {
+  filter: brightness(1.12);
+}
+.ui .stageCard .actions .outcome.yes {
+  background: #128356;
+}
+.ui .stageCard .actions .outcome.no {
+  background: #d43c49;
+}
+.ui .stageCard .actions .outcome span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui .stageChart {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ui .stageChart .plot {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0 0;
+  background: transparent;
+}
+.ui .stageChart .plot.placeholder {
+  align-items: center;
+  justify-content: center;
+}
+.ui .stageChart .graph {
+  flex: 1;
+  height: auto;
+  min-height: 190px;
+  margin-right: 66px;
+}
+.ui .stageChart .graph svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ui .stageChart .axis {
+  margin: 10px 66px 0 0;
+}
+.ui .stageChart .point {
+  background: var(--gold);
+}
+.ui .stageChart .cross > span {
+  top: -24px;
+}
+.ui .stageChart .target small {
+  background: #171717;
+}
+.ui .stageChart .named .graph,
+.ui .stageChart .named .axis {
+  margin-right: 98px;
+}
+.ui .stageChart .named .endteam {
+  display: block;
+  width: 86px;
+}
+.ui .stageChart .named .gridline span {
+  display: none;
+}
+.ui .stageFoot {
+  color: var(--mut);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ui .stageNav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 14px 8px 0;
+}
+.ui .stageNav > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 32px;
+  color: var(--mut);
+  font-size: 14px;
+}
+.ui .stageNav > button:hover {
+  color: var(--ink);
+}
+.ui .stageNav > button:last-child {
+  justify-self: end;
+}
+.ui .stageNav > button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui .stageNav svg {
+  flex: none;
+}
+.ui .dots {
+  display: flex;
+}
+.ui .dots button {
+  padding: 12px 4px;
+}
+.ui .dots i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #3d3d3d;
+  transition: width 0.25s;
+}
+.ui .dots [aria-current="true"] i {
+  width: 32px;
+}
+.ui .dots em {
+  display: block;
+  height: 100%;
+  border-radius: 7px;
+  background: var(--gold);
+}
+.ui .stage.runs .dots em {
+  animation: stageRun 8s linear both;
+}
+.ui .stage.runs:hover .dots em,
+.ui .stage.runs:focus-within .dots em {
+  animation-play-state: paused;
+}
+@keyframes stageRun {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.ui .hot {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.ui .hot h2 button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.ui .hotRow,
+.ui .hotGame > div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.ui .hotRow {
+  padding: 8px 0;
+}
+.ui .hotRow i {
+  width: 12px;
+  color: var(--mut);
+  font-style: normal;
+}
+.ui .hotRow a,
+.ui .hotGame a {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui .hotGame {
+  padding: 4px 0 8px;
+}
+.ui .hotGame > div {
+  padding: 4px 0;
+}
+.ui .hotGame small {
+  color: var(--mut);
+}
+.ui .hotGame .badge {
+  width: 32px;
+  height: 24px;
+  font-size: 10px;
+}
+.ui .explore {
+  margin-top: auto;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  font-size: 14px;
+}
+.ui .explore:hover {
+  background: var(--chip);
+}
+@media (max-width: 1050px) {
+  .ui .front {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .ui .hot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 30px;
+  }
+  .ui .explore {
+    display: none;
+  }
+}
+@media (max-width: 630px) {
+  .ui .stageCard {
+    padding: 16px 16px 14px;
+  }
+  .ui .stageHead h2 {
+    font-size: 19px;
+  }
+  .ui .stageBody {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 14px;
+  }
+  .ui .stageRow {
+    padding: 8px 0;
+    font-size: 15px;
+  }
+  .ui .stageRow b {
+    font-size: 18px;
+  }
+  .ui .stageChart .legend {
+    display: none;
+  }
+  .ui .stageChart .graph {
+    min-height: 150px;
+  }
+  .ui .stageNav > button span {
+    display: none;
+  }
+  .ui .hot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui .stage.runs .dots em {
+    animation: none;
+  }
+}
+
+/* moving money between wallet and trading balance */
+.ui .moveFrom {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+}
+.ui .moveFrom span {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--chip);
+}
+.ui .moveFrom small,
+.ui .moveFrom b {
+  display: block;
+}
+.ui .moveFrom small {
+  color: var(--mut);
+}
+.ui .moveFrom i {
+  font-style: normal;
+  font-size: 20px;
+  color: var(--gold);
+}
+.ui .moveAmount {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 26px;
+  font-weight: 700;
+}
+.ui .moveAmount input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+.ui .moveAmount button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--chip);
+  color: var(--gold);
+  font-size: 14px;
+}
+
+/* text fields: no yellow border while typing, only a lighter grey one around the box */
+.ui input:focus,
+.ui input:focus-visible,
+.ui select:focus-visible,
+.keep input:focus,
+.keep input:focus-visible,
+.keep select:focus-visible {
+  outline: none;
+}
+.ui .search:focus-within {
+  box-shadow: 0 0 0 1px #5a5a5a;
+}
+.ui .moveAmount:focus-within {
+  border-color: #5a5a5a;
+}
+.ui dialog #username:focus {
+  box-shadow: 0 0 0 1px #5a5a5a;
 }

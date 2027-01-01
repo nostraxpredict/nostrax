@@ -1,0 +1,16 @@
+# docker compose up          then open http://localhost:8080
+# another port:              PORT=9000 docker compose up      (Windows PowerShell: $env:PORT=9000; docker compose up)
+# start again from zero:     docker compose down -v
+services:
+  nostrax:
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080" # only this computer can open it
+    environment:
+      PUBLIC_PORT: "${PORT:-8080}"
+    volumes:
+      - data:/state
+    stop_grace_period: 30s
+volumes:
+  data:

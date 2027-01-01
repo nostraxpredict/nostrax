@@ -1,20 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Pencil } from "lucide-react";
 import * as D from "./data";
 import { Tabs } from "./Parts";
 import { Feedback } from "./Pages";
 
+/** phones: the ticket is a sheet that slides up, with one large amount; 1-Tap stays in its menu */
+export const isPhone = () => innerWidth <= 900;
+const buyMode = () => (isPhone() ? D.defaultMode : D.tap);
 /** What is typed into the ticket. It belongs to the open market and starts fresh when another one is opened. */
 export function useTicket(d: D.Demo) {
   const [coin, pick] = useState<D.Coin>(D.initialCoin),
     [side, setSide] = useState("Buy"),
-    [mode, setMode] = useState(D.tap),
+    [mode, setMode] = useState(buyMode),
     [amount, setAmount] = useState(D.initialAmount),
     [limit, setLimit] = useState(D.initialLimit);
   useEffect(() => pick(D.initialCoin), [D.market.key]);
   const turn = (s: string) => {
     setSide(s);
-    setMode(s === "Buy" ? D.tap : D.defaultMode);
+    setMode(s === "Buy" ? buyMode() : D.defaultMode);
     d.clear();
   };
   return { coin, pick, side, turn, mode, setMode, amount, setAmount, limit, setLimit };
@@ -148,9 +151,12 @@ export function Ticket({ d, r, t }: { d: D.Demo; r: D.View; t: TicketState }) {
               {sale || limited ? "Shares" : "Amount"}
               <small>{sale ? D.count(own) + " shares available" : D.money(d.profile.balance) + " available"}</small>
             </span>
+            {!sale && !limited && !!amount && <b className="dollar">$</b>}
             <input
               id="amount"
               type="number"
+              inputMode="decimal"
+              style={{ "--signs": Math.max(amount ? 1 : 2, String(amount || "").length) } as CSSProperties}
               min={D.zero}
               step="any"
               placeholder={sale || limited ? "0" : "$0"}

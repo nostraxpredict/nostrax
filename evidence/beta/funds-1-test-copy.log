@@ -1,0 +1,18 @@
+Booting VM for replica 1
+ok   a username is already filled in NeonCrane
+ok   another one can be asked for
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 24 s
+ok   1,000 test dollars
+ok   money: start with everything in the trading balance 1000,0
+ok   money: too much is refused at once
+ok   money: the wait is shown
+ok   money: withdrawal arrives in the wallet 43 s, 749.5,250.5
+ok   money: Max is the wallet
+ok   money: added again 8 s, 1000,0
+ok   money: a closed page finds the withdrawal again 900,0
+ok   money: cancel gives it back 1000,0
+ok   money: a closed page can finish it 960,40
+ok   money: portfolio fits on a phone
+PAGE TEST END: 16 ok, 0 failed

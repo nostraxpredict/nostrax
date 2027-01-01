@@ -53,9 +53,15 @@ Returning users: `await api.unlock(w)` before the first order. The trading key s
 | `GET /api/rounds/{id}/proof` | the oracle prices of a result and the calculation; `resultTx` in `/api/rounds` is the Stellar transaction in which the contract decided |
 | `GET /api/leaderboard?period=day\|week\|all` | rank, username, pnl, rounds, wins, traded |
 | `GET /api/me`, `/api/me/trades`, `/api/me/results` | balance, positions (`market`, `shares.YES/NO`, average price `avg.YES/NO`), open orders; trade history; result per round with what was `bought` (shares and average price per side) |
+| `GET /api/funds` | dollars in the wallet, what can be withdrawn now, and the waiting withdrawal (`amount`, `readyS`) |
+| `POST /api/funds/start {move, amount}` then `POST /api/funds/sign {id, signature}` | `move`: `DEPOSIT`, `WITHDRAW` (announce), `FINISH` (30 s later), `CANCEL`; the wallet signs the returned `hash` (D-103) |
 | `GET /api/me/profile?period=day\|week\|month\|all` | portfolio page: join date, profit, biggest win, rounds, traded amount and the profit line of the period |
 | `GET /api/bot` | result of the market maker and the platform fees, kept apart |
 | `GET /api/config` | settings, `closeLeadS`, `markets`: `key`, `kind` (`rounds` or `event`), `title`, `question`, `names`, `rule` (the official rule), `pair`, for events `group`, `open`, `endS` |
+
+| `GET /api/rounds/{id}/record`, `/record.jsonl` | the public record of a finished market: settings and trades with their transactions; every order entry, each sealed to the one before it. `409 NOT_FINISHED` before the market is paid. Check it: `/check.html?round={id}` or `npx tsx scripts/check-round.ts {address} {id} [receipts.json]` |
+
+An accepted order is answered with `receipt`: `roundId`, `orderHash`, `entry` (its number in the record), `entryHash`, `fills`, `at`, `sig`; signed (ed25519) with `config.receiptKey`, text in `src/check/receipt.ts`.
 
 Amounts are decimal strings in dollars or shares. `status` of a round: `UPCOMING`, `LIVE`, `CLOSING` (last minute, no new orders), `ENDED`.
 

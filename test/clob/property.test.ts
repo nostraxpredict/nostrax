@@ -45,6 +45,24 @@ function run(acts: Act[], file: string, check: (h: Harness, eff: Effect[], befor
 }
 const tmp = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'clob-')), 'journal.log');
 
+describe('PROPERTY: a TICK that would change nothing can be left out', () => {
+  it('one tick per second or only the needed ones: the same effects, book, accounts and duplicate list after every event', () => {
+    let skipped = 0, kept = 0;
+    fc.assert(fc.property(fc.array(act, { minLength: 60, maxLength: 150, size: 'max' }), (acts) => {
+      const file = tmp(); run(acts, file, () => {}); const events = Journal.read(file).events; const cfg = { domain: DOMAIN, marketId: MARKET, cutoff: CUT }; const all = new Engine(cfg), few = new Engine(cfg);
+      const sigs = new Map<string, Ev>(); // the moment at which an EXPIRED order is forgotten may differ (it is refused as EXPIRED before that list is looked at); a live one must be on both lists
+      const live = (e: Engine, ts: number) => [...e.seen].filter(([, x]) => ts < x).map(([h]) => h);
+      const same = (ts: number) => { expect([...few.orders.keys()], 'book').toEqual([...all.orders.keys()]); expect(live(few, ts), 'duplicate list').toEqual(live(all, ts)); expect(enc([...few.accts]), 'accounts').toBe(enc([...all.accts])); expect(few.closed, 'closed').toBe(all.closed); expect([few.seq, few.fillSeq], 'counters').toEqual([all.seq, all.fillSeq]); };
+      const tick = (ts: number) => { const a = all.apply({ t: 'TICK', ts }); if (few.tickNeeded(ts)) { kept++; expect(enc(few.apply({ t: 'TICK', ts })), 'effects of a needed tick').toBe(enc(a)); } else { skipped++; expect(a, 'effects of a skipped tick').toEqual([]); } };
+      let t = 0; for (const ev of events) { for (let x = t ? t + 1 : ev.ts; x <= ev.ts; x++) { tick(x); same(x); } t = ev.ts; if (ev.t === 'TICK') continue; if (ev.t === 'ORDER') sigs.set(ev.signed.sig, ev); expect(enc(few.apply(ev)), 'effects of an event').toBe(enc(all.apply(ev))); same(t); }
+      for (let x = t + 1; x <= t + 90; x++) { tick(x); same(x); } t += 90;
+      for (const ev of sigs.values()) expect(enc(few.apply({ ...ev, ts: t })), 'every order sent again').toBe(enc(all.apply({ ...ev, ts: t }))); same(t);
+      for (const x of [CUT, CUT + 61, CUT + 200]) if (x > t) { tick(x); same(x); t = x; }
+    }), { numRuns: 60 });
+    expect(skipped, 'skipped').toBeGreaterThan(1000); expect(kept, 'kept').toBeGreaterThan(50);
+  }, 120_000);
+});
+
 describe('PROPERTY: engine invariants over random event streams', () => {
   let propFills = 0, propRests = 0, propCancels = 0; const reasonCount: Record<string, number> = {};
   it('fills respect both limits, accounts stay non-negative and covered, books never cross, conservation holds, and replay is identical', async () => {

@@ -33,7 +33,7 @@ export const TimingSpec = z.object({
 
 export const MarketSpec = z.object({
   specVersion: z.literal(1),
-  provider: z.enum(['predict.fun', 'admin']),
+  provider: z.enum(['predict.fun', 'admin', 'polymarket']),
   providerMarketId: z.string().min(1),
   providerCategoryId: z.string().min(1),
   providerCategorySlug: z.string().min(1),

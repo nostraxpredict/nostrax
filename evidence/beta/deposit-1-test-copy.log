@@ -1,0 +1,22 @@
+Booting VM for replica 1
+ok   a username is already filled in BreezyHornet
+ok   another one can be asked for
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 25 s
+ok   1,000 test dollars
+ok   money: start with everything in the trading balance 1000,0
+ok   money: too much is refused at once
+ok   money: no yellow border around the amount
+ok   money: the wait is shown
+ok   money: withdrawal arrives in the wallet 42 s, 749.5,250.5
+ok   money: Max is the wallet
+ok   money: added again 8 s, 1000,0
+ok   money: a closed page finds the withdrawal again 900,0
+ok   money: cancel gives it back 1000,0
+ok   money: a closed page can finish it 960,40
+ok   money: portfolio fits on a phone
+ok   portfolio has only Deposit and Withdraw Deposit,Withdraw
+ok   phone: Log out is in the menu
+ok   computer: Log out in the menu works
+PAGE TEST END: 20 ok, 0 failed

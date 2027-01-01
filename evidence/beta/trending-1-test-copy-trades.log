@@ -1,0 +1,18 @@
+Booting VM for replica 1
+ok   a username is already filled in DustyRiver
+ok   another one can be asked for
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 28 s
+ok   1,000 test dollars
+ok   game: the odds button chooses it for the ticket
+ok   game: 1-Tap $25 buys Bought 40.72 Suns shares
+ok   game: selling works Sold 16 Suns shares
+ok   Yes/No match: the odds button chooses it for the ticket
+ok   Yes/No match: 1-Tap $25 buys Bought 63.49 No shares
+ok   Yes/No match: selling works Sold 25 No shares
+ok   politics: 1-Tap $25 buys Bought 224.86 Yes shares
+ok   politics: selling works Sold 89 Yes shares
+ok   the portfolio shows all positions
+     trades made: 6
+PAGE TEST END: 15 ok, 0 failed

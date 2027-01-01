@@ -1,14 +1,5 @@
 import fs from 'node:fs';
-import { createHash } from 'node:crypto';
-import { Engine, type Ev, type Effect, type EngineCfg } from './engine.js';
-
-/** JSON with bigint support: bigint <-> "$big:<digits>". */
-export const enc = (v: unknown): string => JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? `$big:${x}` : x));
-export const dec = <T>(s: string): T => JSON.parse(s, (_k, x) => (typeof x === 'string' && x.startsWith('$big:') ? BigInt(x.slice(5)) : x)) as T;
-const GENESIS = '0'.repeat(64);
-const chain = (prev: string, n: number, body: string) => createHash('sha256').update(`${prev}|${n}|${body}`).digest('hex');
-
-export class JournalCorrupt extends Error {}
+import { Engine, type Ev, type Effect, type EngineCfg } from './engine.js'; import { chainHash, enc, GENESIS, JournalCorrupt, parseJournal } from './journalText.js'; export { enc, dec, JournalCorrupt } from './journalText.js';
 
 /** Append-only, fsync'd, hash-chained event journal (write-ahead log for the matching engine). */
 export class Journal {
@@ -19,9 +10,9 @@ export class Journal {
     this.n = existing.events.length; this.prev = existing.lastHash;
     this.fd = fs.openSync(path, 'a');
   }
-  get length() { return this.n; }
+  get length() { return this.n; } /** number and fingerprint of the newest entry */ get last(): { entry: number; entryHash: string } { return { entry: this.n, entryHash: this.prev }; }
   append(ev: Ev): number {
-    const body = enc(ev); const h = chain(this.prev, this.n + 1, body);
+    const body = enc(ev); const h = chainHash(this.prev, this.n + 1, body);
     const line = `${this.n + 1}\t${this.prev}\t${h}\t${body}\n`;
     fs.writeSync(this.fd, line); if (!this.opts.noFsync) fs.fsyncSync(this.fd);
     this.prev = h; return ++this.n;
@@ -37,15 +28,7 @@ export class Journal {
       if (!opts.repairTornTail) throw new JournalCorrupt('torn last line');
       const cut = text.lastIndexOf('\n') + 1; text = text.slice(0, cut); fs.writeFileSync(path, text); // drop the partial write
     }
-    const events: Ev[] = []; let prev = GENESIS; let n = 0;
-    for (const line of text.split('\n')) {
-      if (!line) continue;
-      const [ns, p, h, ...rest] = line.split('\t'); const body = rest.join('\t');
-      n++;
-      if (Number(ns) !== n || p !== prev || chain(prev, n, body) !== h) throw new JournalCorrupt(`journal chain broken at entry ${n}`);
-      events.push(dec<Ev>(body)); prev = h;
-    }
-    return { events, lastHash: prev };
+    const { events, lastHash } = parseJournal(text); return { events, lastHash };
   }
 }
 

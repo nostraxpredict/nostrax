@@ -7,11 +7,11 @@ type Props = { d: D.Demo; open: Open; query: string; setQuery: (q: string) => vo
 const tabs: [D.PageName, string][] = [
   ["Markets", "Trending"],
   ["Crypto", "Cryptocurrency"],
-  ["NBA", "NBA"],
+  ["Sports", "Sports"],
   ["Politics", "Politics"],
 ];
 /** the tab a page belongs to */
-const tabOf = (p: D.PageName): D.PageName => (p !== "Market" ? p : D.market.group === "sports" ? "NBA" : D.market.group === "politics" ? "Politics" : "Crypto");
+const tabOf = (p: D.PageName): D.PageName => (p !== "Market" ? p : D.market.group === "sports" ? "Sports" : D.market.group === "politics" ? "Politics" : "Crypto");
 export function Header({ d, open, query, setQuery }: Props) {
   const [text, type] = useState(query),
     [focus, look] = useState(false),
@@ -26,7 +26,7 @@ export function Header({ d, open, query, setQuery }: Props) {
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, []);
-  const found = D.menu().filter((m) => [m.title, m.question, ...m.names, ...D.pair(m), kindOf(m)].join(" ").toLowerCase().includes(text.toLowerCase().trim()));
+  const found = D.leads(D.menu()).filter((m) => [...D.words(m), ...(D.isEvent(m) ? [] : [m.title, m.question, ...m.names]), ...D.pair(m), kindOf(m)].join(" ").toLowerCase().includes(text.toLowerCase().trim()));
   const go = (p: D.PageName) => {
     setQuery("");
     d.go(p);
@@ -91,7 +91,7 @@ export function Header({ d, open, query, setQuery }: Props) {
                   }}
                 >
                   <Mark m={m} />
-                  {m.title}
+                  {D.setTitle(m)}
                 </button>
               ))}
               {!found.length && <small>No results</small>}
@@ -138,6 +138,7 @@ export function Footer({ d }: { d: D.Demo }) {
     <>
       <footer className="wrap">
         <small>{D.disclaimer} Built on Stellar.</small>
+        <a href="/check.html">Check our trades</a>
         {D.contract && (
           <a href={"https://stellar.expert/explorer/testnet/contract/" + D.contract} target="_blank" rel="noreferrer">
             View the smart contract

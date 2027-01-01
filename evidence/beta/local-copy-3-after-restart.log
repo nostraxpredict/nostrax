@@ -1,0 +1,8 @@
+Booting VM for replica 1
+ok   five crypto markets, nothing else btc-sol,btc,eth,btc-1h,eth-1h
+ok   its own contract CCIGBMQZ6B4PTXWXGRQL545YLT3SO5NRTG623SVZZQRKF6ZMMNFT4TYF
+ok   after a restart: still logged in with the money 1032.49 + 50
+ok   after a restart: buying works Bought 32.39 Up shares
+ok   no errors inside the page
+other addresses the page asked: none
+PAGE TEST END: 5 ok, 0 failed

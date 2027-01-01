@@ -1,11 +1,10 @@
-import { useState } from "react";
-import { BookOpen, ChevronDown, Copy } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronDown, Clock3, Copy } from "lucide-react";
 import * as D from "./data";
-import { MarketPlot } from "./Plot";
-import { Badge, GameLabel, Mark, Menu, Save, Tabs, Title, percentOf, type Open } from "./Parts";
+import { MarketPlot, Plot, lineColors } from "./Plot";
+import { Badge, Choice, GameLabel, Mark, Menu, Save, Tabs, Title, percentOf, type Open, sideOf } from "./Parts";
 import { Activity } from "./Pages";
 import { Ticket, type TicketState } from "./Ticket";
-import { team } from "./teams";
 
 type Props = { d: D.Demo; r: D.View; t: TicketState; open: Open; choose: (r: D.Round) => void };
 
@@ -52,7 +51,7 @@ function Disclosure({ r, t }: { r: D.View; t: TicketState }) {
   return (
     <details className="cryptoDisclosure">
       <summary>
-        <b>Order book</b>
+        <b>Order book{D.isQuestion(D.market) ? " · " + (D.market.set?.part ?? "") : ""}</b>
         <small>{D.money(r.volume)} Vol.</small>
       </summary>
       <Book key={D.market.key} r={r} t={t} />
@@ -77,7 +76,7 @@ function Rules({ r }: { r: D.View }) {
       <div className="cryptoFacts">
         <div>
           <small>{event ? "Trading ends" : "Market window"}</small>
-          <b>{r.event?.inGame ? "When the game is over" : event ? D.day(r.end) : "5 minutes"}</b>
+          <b>{r.event?.inGame ? "When the game is over" : event ? D.day(r.end) : D.duration(D.market, true)}</b>
         </div>
         {!event && (
           <div>
@@ -146,6 +145,11 @@ function Finished({ d, r, choose }: Omit<Props, "t" | "open">) {
           View the decision on Stellar
         </a>
       )}
+      {r.winner && r.volume > 0 && (
+        <a href={D.checkLink(r.id)} target="_blank" rel="noreferrer">
+          Check all trades yourself
+        </a>
+      )}
       {!event && (
         <button className="primary wide" onClick={() => choose(D.current)}>
           Current round
@@ -172,7 +176,10 @@ function CopyLink() {
   );
 }
 function Others({ open }: { open: Open }) {
-  const list = D.menu().filter((m) => m.key !== D.market.key);
+  const own = D.siblings(D.market).map((m) => m.key),
+    list = D.leads(D.menu().filter((m) => !own.includes(m.key)))
+    .sort((a, b) => Number(b.group === D.market.group) - Number(a.group === D.market.group)) // the same topic first
+    .slice(0, 8);
   if (!list.length) return null;
   return (
     <div className="cryptoOther">
@@ -183,12 +190,12 @@ function Others({ open }: { open: Open }) {
           <button key={m.key} onClick={() => open(m.key)}>
             <Mark m={m} />
             <span className="grow">
-              <b>{m.title}</b>
-              <small>{D.isEvent(m) ? (c ? (m.playing ? D.gameState(c).label : (m.group === "sports" ? "Starts " : "Until ") + D.day(c.starts ?? c.end)) : D.blank) : "5 minutes"}</small>
+              <b>{D.setTitle(m)}</b>
+              <small>{D.isEvent(m) ? (c ? (m.playing ? D.gameState(c).label : (m.group === "sports" ? "Starts " : "Until ") + D.day(c.starts ?? c.end)) : D.blank) : D.duration(m, true)}</small>
             </span>
             <span className="chance">
               <b>{m.playing ? (c?.game?.score?.join(" – ") ?? D.blank) : percentOf(c?.chance.YES)}</b>
-              <small>{m.playing ? m.names.join(" – ") : m.names[0]}</small>
+              <small>{m.playing && D.isGame(m) ? m.names.map((_, i) => sideOf(m, i).code).join(" – ") : D.isGame(m) ? sideOf(m, 0).code : m.names[0]}</small>
             </span>
           </button>
         );
@@ -214,13 +221,13 @@ function Rail({ r, choose }: { r: D.View; choose: (r: D.Round) => void }) {
       </div>
       {!listed && (
         <button className="roundTime" aria-pressed="true">
-          {D.time(r.start)}
+          {D.roundName(r)}
         </button>
       )}
       {D.tabs.map((q) => (
         <button key={q.start} className="roundTime" aria-pressed={q.start === r.start} onClick={() => choose(q)}>
           {q === D.current && clock.left > 0 && <span className="currentRoundDot" />}
-          {D.time(q.start)}
+          {D.roundName(q)}
         </button>
       ))}
     </div>
@@ -231,7 +238,7 @@ function Metrics({ r }: { r: D.View }) {
   const timer = (
     <div className="cryptoTimer">
       <small>{r.closed ? "Winner" : r.upcoming ? "Starts" : "Time remaining"}</small>
-      <strong>{r.closed ? (!r.winner ? "…" : r.winner === "TIE" ? "Tie" : D.name(r.winner)) : r.upcoming ? D.time(r.start) : clock.clock}</strong>
+      <strong>{r.closed ? (!r.winner ? "…" : r.winner === "TIE" ? "Tie" : D.name(r.winner)) : r.upcoming ? (r.end - r.start < 86_400_000 ? D.time(r.start) : D.day(r.start)) : clock.clock}</strong>
       <span>{r.closed || r.upcoming ? "" : r.status === "CLOSING" ? "Closing" : D.leader(r)}</span>
     </div>
   );
@@ -266,15 +273,115 @@ function Metrics({ r }: { r: D.View }) {
     </div>
   );
 }
-/** a five-minute round, or a politics question in the same layout */
-export function MarketPage({ d, r, t, open, choose }: Props) {
+/** the dates or names of one question, or the markets of one game: choose the one to trade */
+function PartsList({ t, open }: { t: TicketState; open: Open }) {
+  const m = D.market,
+    all = D.siblings(m);
+  if (all.length < 2 || D.isQuestion(m)) return null;
+  return (
+    <section className="linecard partsList" aria-label="Choose a market">
+      {all.map((x) => (
+        <div key={x.key} className={"partRow" + (x.key === m.key ? " isChosen" : "")}>
+          <Title m={x} open={open}>
+            {x.set?.part ?? x.title}
+          </Title>
+          <b>{x.group === "politics" ? percentOf(D.cardOf(x)?.chance.YES) : ""}</b>
+          <Choice m={x} open={open} chosen={x.key === m.key ? t.coin : null} />
+        </div>
+      ))}
+    </section>
+  );
+}
+const spans: Record<string, number> = { "1H": 1, "6H": 6, "1D": 24, "1W": 168, All: Infinity };
+/** one chart for all answers of a politics question: the four most likely ones */
+function QuestionChart() {
+  const m = D.market,
+    all = D.siblings(m),
+    ready = all.every((x) => D.cardOf(x)),
+    [span, set] = useState("All");
+  useEffect(() => {
+    if (!ready) return;
+    void D.loadLines(m);
+    const id = setInterval(() => void D.loadLines(m), 120_000);
+    return () => clearInterval(id);
+  }, [m.set?.key, all.length, ready]);
+  const since = D.nowMs() - spans[span]! * 3_600_000,
+    top = [...all].sort((a, b) => (D.cardOf(b)?.chance.YES ?? -1) - (D.cardOf(a)?.chance.YES ?? -1)).slice(0, 4),
+    lines = top.map((x, i) => ({ name: x.set?.part ?? x.title, color: lineColors[i]!, values: D.lineOf(x).filter((p) => p[0] >= since) }));
+  return (
+    <section className="questionChart">
+      <div className="legend">
+        {top.map((x, i) => (
+          <span key={x.key}>
+            <i style={{ background: lineColors[i] }} />
+            {x.set?.part ?? x.title} <b>{percentOf(D.cardOf(x)?.chance.YES)}</b>
+          </span>
+        ))}
+      </div>
+      <Plot title={D.setTitle(m) + ": chance of the answers"} odds tall empty="Loading chart…" format={(v) => Math.round(v) + "%"} lines={lines.some((l) => l.values.length) ? lines.filter((l) => l.values.length) : lines} />
+      <div className="between questionTools">
+        <span>
+          <b>{D.money(all.reduce((n, x) => n + (D.cardOf(x)?.volume ?? 0), 0))} Vol.</b>
+          <Clock3 size={14} /> {D.day(Math.max(...all.map((x) => D.cardOf(x)?.end ?? 0)))}
+        </span>
+        <span className="spans">
+          {Object.keys(spans).map((s) => (
+            <button key={s} aria-pressed={s === span} onClick={() => set(s)}>
+              {s}
+            </button>
+          ))}
+        </span>
+      </div>
+    </section>
+  );
+}
+/** the answers of a politics question: chance, its change and the two prices */
+function Answers({ t, open }: { t: TicketState; open: Open }) {
+  const m = D.market;
+  return (
+    <section className="partsList answers" aria-label="Choose an answer">
+      {D.siblings(m).map((x) => {
+        const c = D.cardOf(x),
+          up = D.moved(x);
+        return (
+          <div key={x.key} className={"partRow" + (x.key === m.key ? " isChosen" : "")}>
+            <span className="answer">
+              <Title m={x} open={open}>
+                {x.set?.part ?? x.title}
+              </Title>
+              <small>{c ? D.money(c.volume) : D.blank} Vol.</small>
+            </span>
+            <span className="odds" title="Change in the last 24 hours, or since the market opened">
+              <b>{percentOf(c?.chance.YES)}</b>
+              <small className={up > 0 ? "green" : "red"}>{up ? (up > 0 ? "▲ " : "▼ ") + Math.abs(up) + "%" : ""}</small>
+            </span>
+            <span className="choice">
+              {D.coins.map((s, i) => (
+                <button key={s} className={"odd " + (i ? "no" : "yes") + (x.key === m.key && t.coin === s ? " chosen" : "")} disabled={!c || c.closing} onClick={() => open(x.key, s)}>
+                  <span>
+                    <i>Buy </i>
+                    {x.names[i]}
+                  </span>
+                  <b>{c && !c.closing && c.ask[s] !== null ? D.cents(c.ask[s]!) : D.blank}</b>
+                </button>
+              ))}
+            </span>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+/** a round, or a politics question in the same layout */
+export function MarketPage({ d, r, t, open, choose, sheet, showSheet }: Props & { sheet: boolean; showSheet: (v: boolean) => void }) {
   const [mode, set] = useState<"Price" | "Odds">("Price"),
     event = D.isEvent(),
-    m = D.market;
+    m = D.market,
+    question = D.isQuestion(m);
   return (
-    <main className="wrap cryptoEvent">
+    <main className={"wrap cryptoEvent" + (question ? " question" : "")}>
       <div className="cryptoBreadcrumb">
-        <button onClick={() => d.go(event ? "Politics" : "Crypto")}>‹ {event ? "Politics" : "Cryptocurrency"}</button>
+        <button onClick={() => d.go(!event ? "Crypto" : m.group === "sports" ? "Sports" : "Politics")}>‹ {!event ? "Cryptocurrency" : m.group === "sports" ? "Sports · " + (m.league ?? "") : "Politics"}</button>
         {!event && (
           <>
             <span>/</span>
@@ -286,9 +393,9 @@ export function MarketPage({ d, r, t, open, choose }: Props) {
         <Mark m={m} className="large" />
         <div className="grow">
           <h1>
-            {m.title} {!event && <span>{D.duration}</span>}
+            {event ? D.setTitle(m) : m.title} {!event && <span>{D.duration(m)}</span>}
           </h1>
-          <small>{event ? m.question + " · Trading until " + D.day(r.end) : D.day(r.start).split(",")[0] + " · " + D.stamp(r) + " · Local time"}</small>
+          <small>{question ? "Politics · " + D.siblings(m).length + " answers, each one is a market of its own" : event ? (m.group === "sports" ? "Trading ends when the match starts, " + D.day(r.event?.starts ?? r.end) : (D.setTitle(m) === m.title ? m.question : m.title) + " · Trading until " + D.day(r.end)) : (r.end - r.start < 86_400_000 ? D.day(r.start).split(",")[0] + " · " : "") + D.stamp(r) + " · Local time"}</small>
         </div>
         <CopyLink />
         <Save m={m} />
@@ -296,6 +403,13 @@ export function MarketPage({ d, r, t, open, choose }: Props) {
       {D.maintenance && <p className="gold">{D.maintenance}</p>}
       <div className="cryptoLayout">
         <div className="cryptoMain">
+          {event && <PartsList t={t} open={open} />}
+          {question ? (
+            <>
+              <QuestionChart />
+              <Answers t={t} open={open} />
+            </>
+          ) : (
           <section className="cryptoConsole market-card">
             {event ? (
               <div className="cryptoMetrics coin-stats">
@@ -309,7 +423,7 @@ export function MarketPage({ d, r, t, open, choose }: Props) {
                 <div className="cryptoTimer">
                   <small>{r.closed ? "Result" : "Trading ends"}</small>
                   <strong>{r.winner ? D.won(r.winner) : D.day(r.end)}</strong>
-                  <span>{r.status === "LIVE" ? "Open" : r.closed ? "Paid out" : "Waiting for the result"}</span>
+                  <span>{r.event?.game?.score ? "Score " + r.event.game.score.join(" – ") : r.status === "LIVE" ? "Open" : r.closed ? "Paid out" : "Waiting for the result"}</span>
                 </div>
               </div>
             ) : (
@@ -335,6 +449,7 @@ export function MarketPage({ d, r, t, open, choose }: Props) {
             </div>
             {!event && <Rail r={r} choose={choose} />}
           </section>
+          )}
           <Disclosure r={r} t={t} />
           <Rules r={r} />
           <Trades d={d} r={r} />
@@ -343,29 +458,65 @@ export function MarketPage({ d, r, t, open, choose }: Props) {
           {r.closed ? (
             <Finished d={d} r={r} choose={choose} />
           ) : (
-            <>
+            <div className={"sheet tradeBox" + (sheet ? " show" : "")}>
+              <button aria-label="Close ticket" className="closeBet" onClick={() => showSheet(false)}>
+                <span />
+              </button>
               <div className="cryptoTradeTitle">
                 <Mark m={m} />
                 <div>
-                  <small>{event ? "Politics" : m.title + " · " + D.duration}</small>
-                  <b>{D.name(t.coin)} selected</b>
+                  <small>{question ? D.setTitle(m) : event ? (D.siblings(m).length > 1 ? (m.set?.part ?? m.title) : (m.league ?? "Politics")) : m.title + " · " + D.duration(m)}</small>
+                  <b>
+                    {question ? (
+                      <>
+                        {m.set?.part ?? m.title} · <span className={t.coin === "YES" ? "green" : "red"}>{D.name(t.coin)}</span>
+                      </>
+                    ) : (
+                      D.name(t.coin) + " selected"
+                    )}
+                  </b>
                 </div>
               </div>
               <Ticket d={d} r={r} t={t} />
-            </>
+            </div>
           )}
           <Others open={open} />
         </aside>
       </div>
+      {sheet && !r.closed && <button className="shade" aria-label="Dismiss" onClick={() => showSheet(false)} />}
+      {!r.closed && !question && (
+        <div className="buyBar">
+          {r.status !== "LIVE" ? (
+            <small>{r.block}</small>
+          ) : (
+            D.coins.map((c, i) => {
+              const price = D.quote(c, "Buy");
+              return (
+                <button
+                  key={c}
+                  className={"barBuy " + (event || D.updown() ? (i ? "no" : "yes") : "")}
+                  onClick={() => {
+                    t.turn("Buy");
+                    t.pick(c);
+                    showSheet(true);
+                  }}
+                >
+                  Buy {D.name(c)} <b>{price ? D.cents(price) : D.blank}</b>
+                </button>
+              );
+            })
+          )}
+        </div>
+      )}
     </main>
   );
 }
 const Odd = ({ c, t, r, pick }: { c: D.Coin; t: TicketState; r: D.View; pick: (c: D.Coin) => void }) => {
-  const label = D.name(c),
+  const team = sideOf(D.market, c === "YES" ? 0 : 1),
     price = r.status === "LIVE" ? D.quote(c, "Buy") : null;
   return (
-    <button className={"odd " + (t.coin === c ? "chosen" : "")} style={{ background: team(label).color, borderColor: team(label).edge }} disabled={r.status !== "LIVE"} onClick={() => pick(c)}>
-      <span>{label}</span> <b>{price ? D.cents(price) : D.blank}</b>
+    <button className={"odd " + (t.coin === c ? "chosen" : "")} style={{ background: team.color, borderColor: team.edge }} disabled={r.status !== "LIVE"} onClick={() => pick(c)}>
+      <span>{team.code + (D.market.line === undefined ? "" : " " + D.name(c).split(" ").at(-1))}</span> <b>{price ? D.cents(price) : D.blank}</b>
     </button>
   );
 };
@@ -380,12 +531,11 @@ const Closed = ({ r }: { r: D.View }) => (
 );
 /** on phones the ticket slides up from below */
 function SideTicket({ d, r, t, choose, shown, show }: Omit<Props, "open"> & { shown: boolean; show: (v: boolean) => void }) {
-  const full = D.teamNames(D.market),
-    i = t.coin === "YES" ? 0 : 1,
+  const i = t.coin === "YES" ? 0 : 1,
     price = D.quote(t.coin, "Buy");
   return (
     <>
-      <div className={"betcol " + (shown ? "show" : "")}>
+      <div className={"sheet betcol " + (shown ? "show" : "")}>
         <button aria-label="Close ticket" className="closeBet" onClick={() => show(false)}>
           <span />
         </button>
@@ -396,10 +546,10 @@ function SideTicket({ d, r, t, choose, shown, show }: Omit<Props, "open"> & { sh
         ) : (
           <>
             <div className="cryptoTradeTitle">
-              <Badge label={D.market.names[i]} name={full[i]} />
+              {D.isGame() ? <Badge m={D.market} i={i} /> : <Mark m={D.market} />}
               <div>
                 <small>{D.market.title}</small>
-                <b>{team(D.market.names[i], full[i]).name}</b>
+                <b>{D.isGame() ? (D.market.line === undefined ? sideOf(D.market, i).name : D.name(t.coin)) : D.name(t.coin) + " selected"}</b>
               </div>
             </div>
             <Ticket d={d} r={r} t={t} />
@@ -409,7 +559,7 @@ function SideTicket({ d, r, t, choose, shown, show }: Omit<Props, "open"> & { sh
       {shown && <button className="shade" aria-label="Dismiss" onClick={() => show(false)} />}
       {!shown && r.status === "LIVE" && (
         <button className="openBet primary" onClick={() => show(true)}>
-          Trade · {D.name(t.coin)} {price ? D.cents(price) : ""}
+          Trade · {D.isGame() && D.market.line === undefined ? sideOf(D.market, i).code : D.name(t.coin)} {price ? D.cents(price) : ""}
         </button>
       )}
     </>
@@ -430,8 +580,8 @@ function Court() {
           </g>
         ))}
       </svg>
-      <h1>NBA Hub</h1>
-      <span>When a game starts, the next one opens.</span>
+      <h1>Sports</h1>
+      <span>The most popular games right now</span>
     </div>
   );
 }
@@ -442,7 +592,7 @@ function Played({ list, open }: { list: D.Market[]; open: Open }) {
       {list.map((m) => {
         const c = D.cardOf(m),
           g = c && D.gameState(c),
-          full = D.teamNames(m);
+          game = D.isGame(m);
         return (
           <article className={"linecard playedGame" + (m.playing ? " playing" : "")} key={m.key}>
             <div className="between mini">
@@ -455,83 +605,131 @@ function Played({ list, open }: { list: D.Market[]; open: Open }) {
                 <span>{c?.winner ? D.won(c.winner, m.key) + " · " : ""}{g?.note}</span>
               )}
             </div>
-            {D.coins.map((s, i) => (
-              <div className="gamerow" key={s}>
+            {game ? (
+              D.coins.map((s, i) => (
+                <div className="gamerow" key={s}>
+                  <span className="teamName">
+                    <Badge m={m} i={i} />
+                    <Title m={m} open={open}>
+                      {sideOf(m, i).name}
+                    </Title>
+                  </span>
+                  <b className="points">{g?.score?.[i] ?? D.blank}</b>
+                </div>
+              ))
+            ) : (
+              <div className="gamerow">
                 <span className="teamName">
-                  <Badge label={m.names[i]!} name={full[i]} />
-                  <Title m={m} open={open}>
-                    {team(m.names[i]!, full[i]).name}
-                  </Title>
+                  <Mark m={m} />
+                  <Title m={m} open={open} />
                 </span>
-                <b className="points">{g?.score?.[i] ?? D.blank}</b>
+                <b className="points">{g?.score?.join(" – ") ?? D.blank}</b>
               </div>
-            ))}
+            )}
           </article>
         );
       })}
     </>
   );
 }
-/** the overview of the NBA games; the ticket trades the game in the list */
-export function NBA(p: Props) {
+/** One game of the list. The chosen one is traded in the ticket beside the list. */
+function Line({ m, open, pick, coin }: { m: D.Market; open: Open; pick: (m: D.Market, c: D.Coin) => void; coin: D.Coin }) {
+  const spread = D.siblings(m).find((x) => x.line !== undefined && x.key !== m.key && x.open),
+    on = (x?: D.Market) => (x && x.key === D.market.key ? coin : null),
+    chosen = on(m);
+  const c = D.cardOf(m),
+    price = (s: D.Coin) => (c && !c.closing && c.ask[s] !== null ? D.cents(c.ask[s]!) : D.blank);
+  const button = (s: D.Coin, label: string, style?: { background: string; borderColor: string }) => (
+    <button key={s} className={"odd " + (chosen === s ? "chosen" : "")} style={style} disabled={!c || c.closing} onClick={() => pick(m, s)}>
+      <span>{label}</span> <b>{price(s)}</b>
+    </button>
+  );
+  return (
+    <article className={"linecard gameLine" + (chosen || on(spread) ? " isChosen" : "")}>
+      <div className="between mini">
+        <span>
+          {m.league ?? "NBA"}　{c ? "Starts " + D.day(c.starts ?? c.end) : D.blank}　{c ? D.money(c.volume) : D.blank} Vol
+        </span>
+        <Save m={m} />
+      </div>
+      {D.isGame(m) ? (
+        D.coins.map((s, i) => {
+          const t = sideOf(m, i);
+          return (
+            <div className="gamerow" key={s}>
+              <span className="teamName">
+                <Badge m={m} i={i} />
+                <Title m={m} open={open}>
+                  {t.name}
+                </Title>
+              </span>
+              {button(s, t.code, { background: t.color, borderColor: t.edge })}
+            </div>
+          );
+        })
+      ) : (
+        <div className="gamerow question">
+          <span className="teamName">
+            <Mark m={m} />
+            <Title m={m} open={open} />
+          </span>
+          <span className="yesno">{D.coins.map((s, i) => button(s, m.names[i]!))}</span>
+        </div>
+      )}
+      {spread && (
+        <div className="spreadRow">
+          <Title m={spread} open={open}>
+            Spread
+          </Title>
+          <Choice m={spread} open={(_k, c) => pick(spread, c!)} chosen={on(spread)} flip={D.isGame(m) && sideOf(spread, 0).name === sideOf(m, 1).name} />
+        </div>
+      )}
+    </article>
+  );
+}
+/** what is popular in sports; the ticket trades the game chosen in the list */
+export function Sports(p: Props) {
   const { d, r, t } = p,
-    m = D.game(),
-    [book, showBook] = useState(false),
+    [league, only] = useState("All"),
     [shown, show] = useState(false);
-  const pick = (c: D.Coin) => {
-    t.pick(c);
-    show(true);
-  };
-  const ready = m && m.key === D.market.key,
-    full = m ? D.teamNames(m) : null,
+  const all = D.upcomingGames(),
+    leagues = ["All", ...new Set(all.map((m) => m.league ?? "NBA"))],
+    filter = leagues.includes(league) ? league : "All",
+    list = all.filter((m) => filter === "All" || (m.league ?? "NBA") === filter),
     started = D.recentGames(),
     playing = started.filter((x) => x.playing),
-    over = started.filter((x) => !x.playing);
+    over = started.filter((x) => !x.playing),
+    ready = D.market.group === "sports" && !!D.market.open && !D.market.playing;
+  const pick = (m: D.Market, c: D.Coin) => {
+    D.pickGame(m);
+    setTimeout(() => t.pick(c)); // after the market has changed, which resets the ticket
+    show(true);
+  };
   return (
     <main className="wrap sports">
       <Court />
       {!!playing.length && <h2 className="gamesHead">Being played now</h2>}
       <Played list={playing} open={p.open} />
-      {!m || !full ? (
-        <div className="none">{D.markets.some((m) => m.group === "sports" && m.playing && m.open) ? "The next game appears here by itself." : "No game is open right now. The next one appears here by itself."}</div>
-      ) : !ready ? (
-        <div className="none">Loading…</div>
+      {leagues.length > 2 && (
+        <div className="topics">
+          {leagues.map((x) => (
+            <button key={x} aria-pressed={x === filter} onClick={() => only(x)}>
+              {x}
+            </button>
+          ))}
+        </div>
+      )}
+      {!all.length ? (
+        <div className="none">No game is open right now. The next one appears here by itself.</div>
       ) : (
         <div className="sportgrid">
           <div className="grow">
-            <div className="gamerow boardhead">
-              <small>Next game</small>
-              <small>Moneyline</small>
-            </div>
-            <article className="linecard">
-              <div className="between mini">
-                <span>
-                  Starts {D.day(r.event?.starts ?? r.end)}　{D.money(r.volume)} Vol
-                </span>
-                <button title="Order book" aria-label="Order book" aria-expanded={book} onClick={() => showBook(!book)}>
-                  <BookOpen size={15} />
-                </button>
-              </div>
-              {D.coins.map((c, i) => (
-                <div className="gamerow" key={c}>
-                  <span className="teamName">
-                    <Badge label={m.names[i]!} name={full[i]} />
-                    <Title m={m} open={p.open}>
-                      {team(m.names[i]!, full[i]).name}
-                    </Title>
-                  </span>
-                  <Odd c={c} t={t} r={r} pick={pick} />
-                </div>
-              ))}
-              {book && (
-                <div className="sportDepth">
-                  <Book r={r} t={t} />
-                </div>
-              )}
-            </article>
+            {list.map((m) => (
+              <Line key={m.key} m={m} open={p.open} pick={pick} coin={t.coin} />
+            ))}
             <p className="muted">{D.eventNote}</p>
           </div>
-          <SideTicket d={d} r={r} t={t} choose={p.choose} shown={shown} show={show} />
+          {ready && <SideTicket d={d} r={r} t={t} choose={p.choose} shown={shown} show={show} />}
         </div>
       )}
       {!!over.length && <h2 className="gamesHead">Finished in the last 24 hours</h2>}
@@ -542,35 +740,35 @@ export function NBA(p: Props) {
 export function Game(p: Props) {
   const { d, r, t } = p,
     m = D.market,
-    names = D.teamNames(m),
     g = r.event && (!r.event.open || D.started({ ...r, ...r.event })) ? D.gameState({ ...r, ...r.event }) : null,
     [shown, show] = useState(false);
   const pick = (c: D.Coin) => {
     t.pick(c);
     show(true);
   };
-  const list = D.menu().filter((x) => x.group === "sports");
+  const list = D.leads(D.menu().filter((x) => x.group === "sports")).slice(0, 12),
+    lines = D.siblings(m).filter((x) => x.key === m.key || x.open);
   return (
     <main className="wrap sports">
       <div className="sportgrid match">
         <div className="sportnav">
-          <button onClick={() => d.go("NBA")}>
-            <b className="gold">●</b> All NBA games
+          <button onClick={() => d.go("Sports")}>
+            <b className="gold">●</b> All games
           </button>
           <hr />
           <small>Game markets</small>
           {list.map((x) => (
-            <button key={x.key} className={x.key === m.key ? "gold" : ""} onClick={() => p.open(x.key)}>
-              {x.names[0]} – {x.names[1]}
+            <button key={x.key} className={lines.some((y) => y.key === x.key) ? "gold" : ""} onClick={() => p.open(x.key)}>
+              {D.isGame(x) ? sideOf(x, 0).code + " – " + sideOf(x, 1).code : D.setTitle(x)}
             </button>
           ))}
         </div>
         <div className="matchbody">
-          <button className="muted" onClick={() => d.go("NBA")}>
-            Sports　·　NBA
+          <button className="muted" onClick={() => d.go("Sports")}>
+            Sports　·　{m.league ?? "NBA"}
           </button>
           <div className="between gameTitle">
-            <h1>{m.title}</h1>
+            <h1>{D.setTitle(m)}</h1>
             <div className="between">
               <Save m={m} />
               <CopyLink />
@@ -580,8 +778,8 @@ export function Game(p: Props) {
           <div className="scoreboard">
             {D.coins.map((c, i) => (
               <div key={c}>
-                <Badge big label={m.names[i]!} name={names[i]} />
-                <strong>{team(m.names[i]!, names[i]).name}</strong>
+                <Badge big m={m} i={i} />
+                <strong>{sideOf(m, i).name}</strong>
               </div>
             ))}
             <div className="score">
@@ -602,13 +800,23 @@ export function Game(p: Props) {
           <section className="linecard">
             <div className="linerow">
               <div>
-                <b>Moneyline</b>
-                <small>{D.money(r.volume)} Vol.</small>
+                <b>{m.line === undefined ? "Moneyline" : "Spread"}</b>
+                <small>{m.line === undefined ? D.money(r.volume) + " Vol." : m.question}</small>
               </div>
               {D.coins.map((c) => (
                 <Odd key={c} c={c} t={t} r={r} pick={pick} />
               ))}
             </div>
+            {lines
+              .filter((x) => x.key !== m.key)
+              .map((x) => (
+                <div className="spreadRow" key={x.key}>
+                  <Title m={x} open={p.open}>
+                    {x.line !== undefined ? "Spread" : D.isGame(x) ? "Moneyline" : x.title}
+                  </Title>
+                  <Choice m={x} open={p.open} flip={D.isGame(x) && sideOf(x, 0).name === sideOf(m, 1).name} />
+                </div>
+              ))}
           </section>
           <Disclosure r={r} t={t} />
           <Rules r={r} />

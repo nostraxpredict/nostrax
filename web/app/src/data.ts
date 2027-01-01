@@ -1,12 +1,12 @@
 // Live data and actions of the page. Everything shown comes from the Nostrax server; nothing here decides a result.
 // The exported "let" values are replaced when news arrives, then every open view is redrawn (see useDemo).
 import { useEffect, useReducer, useState } from "react";
-import { ApiError, Nostrax, quoteBuy, quoteSell, type Level as ApiLevel } from "./nostrax";
+import { ApiError, Nostrax, quoteBuy, quoteSell, receipts, type Level as ApiLevel } from "./nostrax";
 import { auth, onAuth } from "./auth";
 
 /** the two sides of a market; their names are in `market.names` */
 export type Coin = "YES" | "NO";
-export type Market = { key: string; title: string; question: string; names: [string, string]; rule: string; /** the two coins of a 5-minute market */ pair?: [string, string]; /** sports and politics: one market instead of rounds */ kind?: "rounds" | "event"; group?: "sports" | "politics"; id?: string; /** new trades are possible */ open?: boolean; /** a game that has started and is not paid out yet */ playing?: boolean; /** a game that started within the last day */ recent?: boolean; listed?: boolean; endS?: number };
+export type Market = { key: string; title: string; question: string; names: [string, string]; rule: string; /** the two coins of a round market */ pair?: [string, string]; /** seconds of one round */ lengthS?: number; /** sports and politics: one market instead of rounds */ kind?: "rounds" | "event"; group?: "sports" | "politics"; /** sports: the competition */ league?: string; /** place in the list of what is trending, 0 = first */ hot?: number; startsS?: number; /** markets that belong together: the dates or names of one question, or the winner and the spread of one game */ set?: { key: string; title: string; part: string }; /** a spread: points of the first side */ line?: number; id?: string; /** new trades are possible */ open?: boolean; /** a game that has started and is not paid out yet */ playing?: boolean; /** a game that started within the last day */ recent?: boolean; listed?: boolean; endS?: number };
 /** the score of a game, in the order of the two sides */
 /** what the server says about a sports or politics market: `inGame` = trades are possible while the game is played, `hold` = how long an order waits right now (ms) */
 export type Play = { open: boolean; game: Score | null; payoutFrom: number | null; starts: number | null; inGame: boolean; hold: number };
@@ -31,7 +31,7 @@ export type Round = {
 export type Level = { price: number; shares: number };
 export type Order = Level & { coin: Coin; side: string; id: string; roundId: string; market: string; start: number };
 export type Trade = { id: string; coin: Coin; side: string; price: number; shares: number; at: number };
-export type PastTrade = Trade & { market: string; start: number; total: number; tx: string | null };
+export type PastTrade = Trade & { market: string; start: number; total: number; tx: string | null; roundId: string; /** the market is finished: its record can be checked */ done: boolean; /** entry number of the receipt on this device */ receipt?: number };
 export type Held = { id: string; market: string; start: number; YES: number; NO: number; avg: Record<Coin, number | null>; end: number };
 export type Result = { id: string; market: string; start: number; profit: number; winner: Winner; coins: { coin: Coin; shares: number; avg: number | null }[] };
 export const ranges = ["1D", "1W", "1M", "ALL"] as const;
@@ -42,9 +42,11 @@ type ApiBook = { bids: ApiLevel[]; asks: ApiLevel[] };
 
 // ---- fixed texts and display settings
 export const coins: Coin[] = ["YES", "NO"];
-export const duration = "5m",
-  lengthLabel = "5 min",
-  tap = "1-Tap";
+export const tap = "1-Tap";
+const lengths: Record<number, [short: string, long: string]> = { 300: ["5 min", "5 minutes"], 3600: ["1 hour", "1 hour"], 86400: ["1 day", "1 day"] };
+const lengthOf = (m: Market) => m.lengthS ?? 300;
+/** "5 min", "1 hour" or "1 day"; `long` = "5 minutes" */
+export const duration = (m = market, long = false) => (isEvent(m) ? "" : lengths[lengthOf(m)]?.[long ? 1 : 0] ?? "");
 export const presets = [5, 25, 100],
   initialAmount = 10,
   initialLimit = 50;
@@ -63,7 +65,9 @@ export const pct = (n: number) => (n > 0 ? "+" : "") + (n * 100).toFixed(3) + "%
 export const cents = (n: number) => (Math.round(n * 1000) / 10).toString() + "¢";
 export const count = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
 export const time = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-export const stamp = (r: { start: number; end: number }) => time(r.start) + " – " + time(r.end);
+export const stamp = (r: { start: number; end: number }) => (r.end - r.start < 86_400_000 ? time(r.start) + " – " + time(r.end) : day(r.start) + " – " + day(r.end));
+/** a round in the row above the chart: its start, for rounds of a day the date it is about */
+export const roundName = (r: { start: number; end: number }) => (r.end - r.start < 86_400_000 ? time(r.start) : new Date(r.start).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }));
 export function ago(at: number) {
   const s = Math.max(0, Math.round((serverNow() - at) / 1000));
   return s < 5 ? "Just now" : s < 60 ? s + "s ago" : s < 3600 ? Math.floor(s / 60) + "m ago" : time(at);
@@ -79,18 +83,38 @@ export let markets: Market[] = [
 const pathNow = () => location.pathname.replace(/(.)\/+$/, "$1");
 export const pathOf = (key: string) => "/" + key;
 export let market: Market = markets.find((m) => pathOf(m.key) === pathNow()) ?? markets[0]!;
-/** the markets of the menu, with the games being played; finished games are only kept for the names in the portfolio and on the NBA page */
-export const menu = () => markets.filter((m) => !isEvent(m) || m.open || m.playing || m.key === market.key);
-/** the games of the last day, newest first */
-export const recentGames = () => markets.filter((m) => m.recent).sort((a, b) => (b.endS ?? 0) - (a.endS ?? 0));
+/** the markets of the menu, with the games being played; finished games are only kept for the names in the portfolio and on the sports page */
+export const menu = () => markets.filter((m) => !isEvent(m) || m.open || m.playing || m.key === market.key).sort((a, b) => Number(isEvent(a)) - Number(isEvent(b)) || (a.hot ?? 1e6) - (b.hot ?? 1e6));
+const sameSet = (a: Market, b: Market) => a.key === b.key || (!!a.set && a.set.key === b.set?.key);
+/** the markets shown together with this one: dates in their order, names by their chance, the winner of a game before its spread */
+export function siblings(m: Market): Market[] {
+  const l = markets.filter((x) => sameSet(x, m) && (x.open || x.playing || x.key === m.key)),
+    dates = new Set(l.map((x) => x.endS)).size === l.length;
+  return l.sort((a, b) => (m.group === "sports" ? Number(a.line !== undefined) - Number(b.line !== undefined) : dates ? (a.endS ?? 0) - (b.endS ?? 0) : (cardOf(b)?.chance.YES ?? 0) - (cardOf(a)?.chance.YES ?? 0)));
+}
+/** one market for each question or game: the most popular one */
+export const leads = (l: Market[]) => l.filter((m, i) => l.findIndex((x) => sameSet(x, m)) === i);
+/** the name of the question or game */
+export const setTitle = (m: Market) => (siblings(m).length > 1 || m.line !== undefined ? (m.set?.title ?? m.title) : m.title);
+/** everything a search may find */
+export const words = (m: Market) => siblings(m).flatMap((x) => [x.title, x.question, ...x.names, x.set?.title ?? ""]);
+/** the games of the last day, newest first; the spread is part of its game */
+export const recentGames = () => markets.filter((m) => m.recent && (m.line === undefined || !markets.some((x) => x !== m && x.recent && sameSet(x, m)))).sort((a, b) => (b.endS ?? 0) - (a.endS ?? 0));
 const marketOf = (key: string) => markets.find((m) => m.key === key) ?? market;
-export const titleOf = (key: string) => marketOf(key).title;
+/** with the length of a round when it is not the usual five minutes: "BTC Up or Down · 1 hour" */
+export const fullTitle = (m: Market) => setTitle(m) + (isEvent(m) || lengthOf(m) === 300 ? "" : " · " + duration(m));
+export const titleOf = (key: string) => {
+  const m = marketOf(key);
+  return isEvent(m) ? m.title : fullTitle(m);
+};
 export const isEvent = (m = market) => m.kind === "event";
-/** the coins of a 5-minute market; nothing for sports and politics */
+/** two teams or players, one of them wins; other sports markets are questions with Yes and No */
+export const isGame = (m = market) => m.group === "sports" && m.names[0] !== "Yes";
+/** the coins of a round market; nothing for sports and politics */
 export const pair = (m = market): string[] => m.pair ?? [];
 export const updown = (m = market) => pair(m)[1] === "USD";
 /** the side is named like an answer ("Up", "Yes"), not like a contestant who wins */
-const answer = (m: Market) => updown(m) || m.names[0] === "Yes";
+const answer = (m: Market) => updown(m) || m.names[0] === "Yes" || m.line !== undefined;
 export const name = (c: Coin, key = market.key) => marketOf(key).names[c === "YES" ? 0 : 1];
 /** "BTC wins", or just "Up" */
 export const outcome = (c: Coin, key = market.key) => name(c, key) + (answer(marketOf(key)) ? "" : " wins");
@@ -102,7 +126,6 @@ export const icon = (c: Coin, key = market.key) => pictures[pair(marketOf(key))[
 
 // ---- live values
 const api = new Nostrax("", () => auth.token());
-const span = 300_000;
 let offset = 0;
 const serverNow = () => Date.now() + offset;
 let closeLead = 30_000;
@@ -113,16 +136,19 @@ export let live: Record<Coin, { price: number | null; chance: number | null }> &
   NO: { price: null, chance: null },
   delayed: true,
 };
+const spanOf = (m = market) => lengthOf(m) * 1000;
+/** pause between two points of the chart */
+const pointMs = (m: Market) => Math.max(2000, spanOf(m) / 300);
 const nothing = (start: number): Round => ({
   id: "",
   start,
-  end: start + span,
+  end: start + spanOf(),
   volume: 0,
   winner: null,
   chart: [],
   returns: null,
 });
-export let current: Round = nothing(Math.floor(Date.now() / span) * span);
+export let current: Round = nothing(Math.floor(Date.now() / spanOf()) * spanOf());
 export let tabs: Round[] = [current];
 export let future: Round[] = [];
 export let past: Round[] = [];
@@ -162,6 +188,18 @@ type Account = "unknown" | "none" | "name" | "setup" | "ready";
 /** how far the logged-in user is */
 let account: Account = "unknown";
 let walletAddress: string | null = null;
+/** the dollars outside the trading balance; null = not read yet */
+export let funds: { wallet: number; free: number; waiting: { amount: number; ready: number } | null } | null = null;
+export async function loadFunds() {
+  if (account !== "ready") return;
+  const who = auth.userId;
+  const f = await api.get("/api/funds");
+  if (auth.userId !== who) return;
+  funds = { wallet: Number(f.wallet), free: Number(f.withdrawable), waiting: f.request && { amount: Number(f.request.amount), ready: f.request.readyS * 1000 + 2000 } };
+  redraw();
+}
+/** cents, never rounded up: "12.34" */
+export const floorCents = (v: number) => (Math.floor(v * 100 + 1e-6) / 100).toString();
 let note = "";
 
 const views = new Set<() => void>();
@@ -217,7 +255,7 @@ function setPrice(at: number, p: ApiPrice) {
   if (p.roundId !== current.id) return;
   current.returns = p.returns;
   const last = current.chart.at(-1);
-  if (p.returns && (!last || at - last.time >= 2000))
+  if (p.returns && (!last || at - last.time >= pointMs(market)))
     current.chart = [
       ...current.chart,
       { time: at, YES: p.returns.YES, NO: p.returns.NO, YESchance: percent(live.YES.chance), NOchance: percent(live.NO.chance) },
@@ -257,10 +295,9 @@ export type Card = Play & { id: string; start: number; end: number; winner: Winn
 const cards = new Map<string, Card>();
 type CardBook = ApiBook & { chance?: Record<Coin, number> | null };
 const asksOf = (b: CardBook | null) => ({ YES: b?.asks[0]?.price ?? null, NO: b?.bids[0] ? 1 - b.bids[0].price : null });
-async function loadCard(key: string) {
-  const m = await api.get("/api/market?market=" + key),
-    r = m.rounds[0];
-  offset = m.now - Date.now();
+type ApiCard = { market: string; event?: ApiEvent; rounds: { id: string; startS: number; endS: number; book: CardBook | null; startPrices: Record<Coin, number> | null }[]; price: ApiPrice; volume: string; chart: Parameters<typeof points>[0] };
+function setCard(key: string, m: ApiCard) {
+  const r = m.rounds[0]!;
   cards.set(key, {
     id: r.id,
     start: r.startS * 1000,
@@ -275,8 +312,15 @@ async function loadCard(key: string) {
     chart: points(m.chart),
   });
 }
-/** one market that does not answer must not empty the others */
-const loadCards = () => Promise.allSettled([...new Set([...menu(), ...(pageNow() === "NBA" ? recentGames() : [])])].map((m) => loadCard(m.key)));
+/** all cards with one question; the server leaves out a market that it cannot read */
+async function loadCards() {
+  const keys = [...new Set([...menu(), ...(pageNow() === "Sports" ? recentGames() : [])].map((m) => m.key))];
+  for (let i = 0; i < keys.length; i += 60) {
+    const m = await api.get("/api/cards?markets=" + keys.slice(i, i + 60).join(","));
+    offset = m.now - Date.now();
+    for (const c of m.cards as ApiCard[]) setCard(c.market, c);
+  }
+}
 const cardsSoon = soon(loadCards, 150);
 /** every page that shows prices of several markets */
 const isHome = () => !["Portfolio", "Leaderboard"].includes(pageNow());
@@ -285,9 +329,12 @@ export const countdown = (s: number) =>
   s >= 2 * 86_400 ? Math.floor(s / 86_400) + "d" : s >= 3600 ? Math.floor(s / 3600) + "h " + Math.floor((s % 3600) / 60) + "m" : Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 /** the two teams of a game as the title names them: "Magic vs. Hornets" */
 export const teamNames = (m: Market): [string, string] => {
-  const t = m.title.split(/ vs\.? /i);
-  return t.length === 2 ? [t[0]!, t[1]!] : m.names;
+  if (m.line !== undefined) return m.names.map((x) => x.replace(/ [+-][\d.]+$/, "")) as [string, string];
+  const t = m.title.replace(/^[^:]*: /, "").split(/ vs\.? /i);
+  return m.names[0].length > 4 || m.names[1].length > 4 || t.length !== 2 ? m.names : [t[0]!, t[1]!];
 };
+/** what the buttons say: full team names, or the team with its points */
+export const labels = (m: Market): [string, string] => (isGame(m) && m.line === undefined ? teamNames(m) : m.names);
 const periodNames: Record<string, string> = { HT: "Halftime", HALFTIME: "Halftime", VFT: "Final", FT: "Final" };
 /** where a game stands after its start; `r` is a card or the shown market */
 export function gameState(r: Play & { end: number; volume: number; winner: Winner | null }) {
@@ -373,6 +420,31 @@ async function loadPast() {
     }))
     .reverse();
 }
+/** the chance over time of every answer of one question, for the chart with several lines */
+const lines = new Map<string, Point[]>();
+export async function loadLines(m: Market) {
+  await Promise.allSettled(
+    siblings(m).map(async (x) => {
+      const id = cards.get(x.key)?.id;
+      if (id) lines.set(x.key, points((await api.get(`/api/rounds/${id}/chart`)).chart));
+    }),
+  );
+  redraw();
+}
+/** [time, chance in percent], up to this moment */
+export function lineOf(m: Market): [number, number][] {
+  const now = cards.get(m.key)?.chance.YES,
+    l = (lines.get(m.key) ?? []).flatMap((p): [number, number][] => (p.YESchance === null ? [] : [[p.time, p.YESchance]]));
+  return l.length && now != null ? [...l, [Math.max(serverNow(), l.at(-1)![0]), now * 100]] : l;
+}
+/** change of the chance in the last 24 hours, or since the market opened; whole percent points */
+export function moved(m: Market) {
+  const l = lineOf(m),
+    then = l.filter((p) => p[0] <= serverNow() - 86_400_000).at(-1) ?? l[0];
+  return then ? Math.round(l.at(-1)![1]) - Math.round(then[1]) : 0;
+}
+/** a politics question with several dates or names: they share one page */
+export const isQuestion = (m: Market) => m.group === "politics" && siblings(m).length > 1;
 /** rounds whose chart was asked for and answered */
 const asked = new Set<string>();
 export const loadingChart = (r: Round) => !r.chart.length && !asked.has(r.id);
@@ -385,8 +457,10 @@ async function loadChart(r: Round) {
   }
 }
 async function loadMe() {
-  if (!auth.userId) return;
+  const who = auth.userId;
+  if (!who) return;
   const { me } = await api.get("/api/me");
+  if (auth.userId !== who) return; // logged out meanwhile: a late answer must not log in again
   walletAddress = me.address;
   account = !me.username ? "name" : me.ready ? "ready" : "setup";
   const positions = (me.positions ?? []) as { roundId: string; market: string; startS: number; endS: number; shares: Record<Coin, string>; avg: Record<Coin, number | null> }[];
@@ -421,11 +495,14 @@ async function loadMe() {
 }
 async function loadHistory() {
   if (account !== "ready") return;
+  const who = auth.userId;
   const [t, r] = await Promise.all([api.get("/api/me/trades?limit=100"), api.get("/api/me/results?limit=100")]);
+  if (auth.userId !== who) return;
+  const entries = new Map(receipts().flatMap((x) => x.fills.map((f) => [f, x.entry] as const)));
   profile = {
     ...profile,
     history: t.rows.map(
-      (x: { fillId: string; market: string; outcome: Coin; side: string; shares: string; cash: string; fee: string; at: number; startS: number; state: string; tx: string | null }) => {
+      (x: { fillId: string; roundId: string; roundStatus: string; market: string; outcome: Coin; side: string; shares: string; cash: string; fee: string; at: number; startS: number; state: string; tx: string | null }) => {
         const shares = n(x.shares),
           buy = x.side === "BUY";
         return {
@@ -439,6 +516,9 @@ async function loadHistory() {
           start: x.startS * 1000,
           total: Math.abs(n(x.cash)),
           tx: x.state === "SETTLED" ? x.tx : null,
+          roundId: x.roundId,
+          done: x.roundStatus === "PAID",
+          receipt: entries.get(x.fillId),
         };
       },
     ),
@@ -460,8 +540,9 @@ const rangeKeys: Record<Range, string> = { "1D": "day", "1W": "week", "1M": "mon
 let statsWanted: Range = "1D";
 export async function loadStats(range: Range) {
   statsWanted = range;
+  const who = auth.userId;
   const r = await api.get("/api/me/profile?period=" + rangeKeys[range]);
-  if (range !== statsWanted) return;
+  if (range !== statsWanted || auth.userId !== who) return;
   const stats: Stats = {
     range,
     from: r.fromS * 1000,
@@ -564,14 +645,14 @@ function listen() {
         if (!q || q.roundId !== c.id) continue;
         c.returns = q.returns;
         const last = c.chart.at(-1);
-        if (q.returns && (!last || data.at - last.time >= 2000))
+        if (q.returns && (!last || data.at - last.time >= pointMs(marketOf(key))))
           c.chart = [...c.chart, { time: data.at, YES: q.returns.YES, NO: q.returns.NO, YESchance: percent(c.chance.YES), NOchance: percent(c.chance.NO) }];
       }
     }
     else if (event === "book") {
       if (!data) return;
       books.set(data.roundId, data);
-      if (books.size > 60) books.delete(books.keys().next().value!);
+      if (books.size > 120) books.delete(books.keys().next().value!);
       if (data.roundId === current.id) setBook(data);
       for (const c of cards.values())
         if (c.id === data.roundId) {
@@ -584,7 +665,7 @@ function listen() {
       if (isHome()) cardsSoon();
     } else if (event === "markets")
       void loadMarkets().then(() => {
-        if (pageNow() === "NBA") showGame();
+        if (pageNow() === "Sports") showGame();
         if (isHome()) cardsSoon();
         redraw();
       }, () => {});
@@ -617,11 +698,12 @@ export function begin() {
     try {
       const c = await api.init();
       appId = c.privyAppId;
+      if (c.localLogin && !appId && !auth.ready) void import("./local").then((x) => x.startLocal()).catch(() => {}); // a private copy on one's own computer
       contract = c.contract;
       markets = c.markets as Market[];
       market = marketOf(market.key);
       const wanted = pageNow() === "Market" && markets.find((m) => pathOf(m.key) === pathNow());
-      if (pageNow() === "NBA") showGame();
+      if (pageNow() === "Sports") showGame();
       if (wanted) show(wanted); // a sports or politics address is only known now
       closeLead = c.closeLeadS * 1000;
       if (isHome()) cardsSoon();
@@ -644,7 +726,7 @@ export function begin() {
     if (isHome()) cardsSoon();
   }, 15_000);
   let seen: string | null = null;
-  onAuth(() => {
+  const changed = () => {
     if (auth.userId === seen) return redraw();
     seen = auth.userId;
     if (!seen) {
@@ -661,7 +743,9 @@ export function begin() {
         .catch(() => {});
     listen();
     redraw();
-  });
+  };
+  onAuth(changed);
+  if (auth.userId) changed(); // the login was known before this page listened: without this a log out would go unnoticed
 }
 
 // ---- actions
@@ -718,7 +802,7 @@ function readable(e: unknown) {
   return e instanceof Error ? e.message : "Unable to complete request. Please try again.";
 }
 /** Until when the signed order is valid (seconds). An order for a market that runs for weeks must not stay valid that long. */
-const validUntil = (forS: number) => (isEvent() ? Math.min(current.end / 1000, Math.floor(serverNow() / 1000) + forS) : current.end / 1000);
+const validUntil = (forS: number) => (isEvent() || lengthOf(market) > 300 ? Math.min(current.end / 1000, Math.floor(serverNow() / 1000) + forS) : current.end / 1000);
 /** Sends an order that is filled now or not at all; returns the filled shares. */
 async function now(coin: Coin, side: "BUY" | "SELL", price: number, shares: number) {
   await unlock();
@@ -875,6 +959,7 @@ export function leader(r: View) {
   return !d ? "Tied" : updown() ? (d > 0 ? "Currently up" : "Currently down") : name(d > 0 ? "YES" : "NO") + " leading";
 }
 
+export const checkLink = (roundId: string) => "/check.html?round=" + roundId;
 export const txLink = (tx: string) => "https://stellar.expert/explorer/testnet/tx/" + tx;
 export const estimateNote = "Live estimate, Reflector decides",
   resultNote = "Final prices from Reflector";
@@ -891,27 +976,33 @@ export const blank = "—";
 export const zero = 0,
   unit = 1,
   maxLimit = 99;
+export const addMoney = "Deposit to trading balance",
+  takeMoney = "Withdraw to wallet";
 export const readyStep = steps[2]!;
 
 // ---- pages, each with its own address
-const pages = { "/": "Markets", "/crypto": "Crypto", "/nba": "NBA", "/politics": "Politics", "/watchlist": "Watchlist", "/portfolio": "Portfolio", "/leaderboard": "Leaderboard" } as const;
+const pages = { "/": "Markets", "/crypto": "Crypto", "/sports": "Sports", "/nba": "Sports", "/politics": "Politics", "/watchlist": "Watchlist", "/portfolio": "Portfolio", "/leaderboard": "Leaderboard" } as const;
 export type PageName = (typeof pages)[keyof typeof pages] | "Market";
 const homeTitle = document.title;
 const pageNow = (): PageName => pages[pathNow() as keyof typeof pages] ?? "Market";
 const isAccount = (p: PageName) => p === "Portfolio" || p === "Leaderboard";
 /** where the back button of the portfolio and the leaderboard leads */
 export let cameFrom: PageName = isAccount(pageNow()) ? "Markets" : pageNow();
-/** the NBA page trades the next game on the page itself */
-export const game = () => menu().find((m) => m.group === "sports" && m.open && !m.playing);
+/** the games and matches that can be traded before they start, the most popular first */
+const openSports = () => markets.filter((m) => m.group === "sports" && m.open && !m.playing);
+export const upcomingGames = () => leads(openSports().sort((a, b) => (a.hot ?? 1e6) - (b.hot ?? 1e6))).sort((a, b) => (a.hot ?? 1e6) - (b.hot ?? 1e6));
+/** the sports page trades the chosen game on the page itself; at first that is the most popular one */
 const showGame = () => {
-  const m = game();
+  const list = upcomingGames(),
+    m = openSports().find((x) => x.key === market.key) ?? list[0];
   if (m) show(m);
 };
+export const pickGame = (m: Market) => show(m);
 /** Makes another market the shown one; everything that belongs to the old one is cleared. */
 function show(m: Market) {
   if (m.key === market.key) return;
   market = m;
-  current = nothing(Math.floor(serverNow() / span) * span);
+  current = nothing(Math.floor(serverNow() / spanOf()) * spanOf());
   tabs = [current];
   future = [];
   past = [];
@@ -943,7 +1034,7 @@ export function useDemo() {
   const [page, turn] = useState<PageName>(pageNow);
   useEffect(() => {
     const back = () => {
-      if (pageNow() === "NBA") showGame();
+      if (pageNow() === "Sports") showGame();
       if (pageNow() === "Market") show(markets.find((m) => pathOf(m.key) === pathNow()) ?? markets[0]!);
       turn(pageNow());
       popup("");
@@ -958,19 +1049,20 @@ export function useDemo() {
     }
   }, [page]);
   useEffect(() => {
-    document.title = page === "Markets" ? homeTitle : page !== "Market" ? page + " · Nostrax" : market.title + (isEvent() ? "" : ", 5 minutes") + " · Nostrax";
-    if (page === "Portfolio") quiet(async () => (await loadMe(), await loadHistory()))();
+    document.title = page === "Markets" ? homeTitle : page !== "Market" ? page + " · Nostrax" : market.title + (isEvent() ? "" : ", " + duration(market, true)) + " · Nostrax";
+    if (page === "Portfolio") quiet(async () => (await loadMe(), await Promise.all([loadHistory(), loadFunds()])))();
   }, [page, account, market.key]);
   function go(to: PageName, key = market.key) {
     if (pending) return;
     open("");
     const path = to === "Market" ? pathOf(key) : Object.entries(pages).find(([, p]) => p === to)![0];
+    const same = to === "Market" && page === "Market" && siblings(market).some((x) => x.key === key); // another answer of the same question: the page stays where it is
     if (to === "Market") show(marketOf(key));
-    if (to === "NBA") showGame();
+    if (to === "Sports") showGame();
     if (path === pathNow()) return;
     history.pushState(null, "", path);
     turn(to);
-    scrollTo(0, 0);
+    if (!same) scrollTo(0, 0);
   }
   function open(s: string) {
     if (pending) return;
@@ -1036,9 +1128,44 @@ export function useDemo() {
       say("Username changed.");
     });
   const again = () => run("Creating account… this takes about 30 seconds.", setup);
+  /** wallet to trading balance */
+  const deposit = (amount: string) =>
+    run("Adding… this takes about 10 seconds.", async () => {
+      const r = await api.move(await auth.wallet(walletAddress), "DEPOSIT", amount);
+      await Promise.all([loadMe(), loadFunds()]);
+      say(money(Number(r.amount)) + " added to your trading balance.");
+    });
+  /** The contract pays a withdrawal 30 seconds after it was announced. */
+  async function payOut(ready: number) {
+    for (let left = ready - serverNow(); left > 0; left = ready - serverNow()) {
+      busy(`Withdrawing… ${Math.ceil(left / 1000)} seconds left. Please keep this page open.`);
+      await new Promise((r) => setTimeout(r, Math.min(left, 1000)));
+    }
+    busy("Sending the money to your wallet…");
+    const r = await api.move(await auth.wallet(walletAddress), "FINISH");
+    await Promise.all([loadMe(), loadFunds()]);
+    say(money(Number(r.amount)) + " is in your wallet.");
+  }
+  const withdraw = (amount: string) =>
+    run("Withdrawing… this takes about 45 seconds.", async () => {
+      try {
+        const r = await api.move(await auth.wallet(walletAddress), "WITHDRAW", amount);
+        await payOut((r.request?.readyS ?? Math.ceil(serverNow() / 1000) + 30) * 1000 + 2000);
+      } finally {
+        await loadFunds().catch(() => {});
+      }
+    });
+  const finishWithdrawal = () => run("Withdrawing…", () => payOut(funds?.waiting?.ready ?? 0));
+  const cancelWithdrawal = () =>
+    run("Canceling the withdrawal…", async () => {
+      await api.move(await auth.wallet(walletAddress), "CANCEL");
+      await Promise.all([loadMe(), loadFunds()]);
+      say("Withdrawal canceled. The money is in your trading balance.");
+    });
   const leave = () =>
     run("Logging out…", async () => {
       await auth.logout();
+      funds = null;
       popup("");
     });
   const cancel = (o: Order) =>
@@ -1051,9 +1178,10 @@ export function useDemo() {
   const submit = (t: Ticket) =>
     run(current.event?.hold ? `Submitting… ${current.event.hold / 1000} seconds during a game` : "Submitting…", async () => {
       if (t.error) throw Error(t.error);
-      const done = await t.submit();
-      await loadMe().catch(() => {});
-      say(done);
+      const had = receipts().at(-1)?.sig,
+        text = await t.submit(), // the new balance follows by itself
+        got = receipts().at(-1);
+      say(text + (got && got.sig !== had ? ` Receipt #${got.entry} saved.` : ""));
     });
   return {
     profile,
@@ -1074,6 +1202,10 @@ export function useDemo() {
     finish,
     rename,
     again,
+    deposit,
+    withdraw,
+    finishWithdrawal,
+    cancelWithdrawal,
     leave,
     cancel,
     submit,

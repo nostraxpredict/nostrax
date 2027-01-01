@@ -1,0 +1,26 @@
+ok   a username is already filled in NimbleStallion
+ok   another one can be asked for
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 28 s
+ok   1,000 test dollars
+ok   game: the odds button chooses it for the ticket
+ok   game: 1-Tap $25 buys Bought 41.38 Suns shares after 712 ms
+ok   game: selling works Sold 16 Suns shares after 1685 ms
+ok   spread: the ticket names the team with its points PHI 76ers vs. Suns: Suns -3.5 76ers +3.5
+ok   spread: 1-Tap $25 buys Bought 46.77 76ers +3.5 shares after 649 ms
+ok   spread: selling works Sold 18 76ers +3.5 shares after 938 ms
+ok   spread: its own page shows both markets of the game
+ok   Yes/No match: the odds button chooses it for the ticket
+ok   Yes/No match: 1-Tap $25 buys Bought 63.66 No shares after 734 ms
+ok   Yes/No match: selling works Sold 25 No shares after 3107 ms
+ok   politics: 1-Tap $25 buys Bought 53.74 Yes shares after 3818 ms
+ok   politics: selling works Sold 21 Yes shares after 610 ms
+ok   all dates of the question are listed 3
+ok   a click opens the other date with the chosen side
+ok   second date: 1-Tap $25 buys Bought 89.12 No shares after 1105 ms
+ok   second date: selling works Sold 35 No shares after 650 ms
+ok   the portfolio shows all positions
+     trades made: 10
+     answer times (ms): me 352, me 507, me 356, orders 475, me 676, me 950, orders 1114, me 664, me 679, orders 431, me 553, orders 409, me 524, me 853, orders 394, me 2331, me 1825, orders 418, me 1334, me 543, me 1109, me 1189, orders 2010, me 831, orders 480, me 1248, me 946, me 1678, orders 815, me 966, me 914, orders 444, me 1077, me 875, me 2757
+PAGE TEST END: 23 ok, 0 failed

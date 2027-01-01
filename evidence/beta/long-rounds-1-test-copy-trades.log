@@ -1,0 +1,29 @@
+# Test copy, browser trades in the four new markets, 2026-12-30 17:02 UTC (Testnet, test dollars)
+ok   a username is already filled in MellowFinch
+ok   another one can be asked for
+ok   a too short name is refused
+ok   a reserved name is refused
+ok   account opened through the page 24 s
+ok   1,000 test dollars
+ok   rounds of one hour and one day are listed btc-1h eth-1h btc-1d eth-1d
+ok   btc-1h: the page names the length Dec 30 · 5:00 PM – 6:00 PM · Local time
+ok   btc-1h: 1-Tap $25 buys Bought 40.85 Down shares after 1099 ms
+ok   btc-1h: selling works Sold 16 Down shares after 933 ms
+ok   eth-1h: the page names the length Dec 30 · 5:00 PM – 6:00 PM · Local time
+ok   eth-1h: 1-Tap $25 buys Bought 36.11 Down shares after 1013 ms
+ok   eth-1h: selling works Sold 14 Down shares after 1028 ms
+ok   btc-1d: the page names the length Dec 30, 12:00 AM – Dec 31, 12:00 AM · Local time
+ok   btc-1d: 1-Tap $25 buys Bought 30.57 Up shares after 990 ms
+ok   btc-1d: selling works Sold 12 Up shares after 737 ms
+ok   eth-1d: the page names the length Dec 30, 12:00 AM – Dec 31, 12:00 AM · Local time
+ok   eth-1d: 1-Tap $25 buys Bought 27.06 Up shares after 1117 ms
+ok   eth-1d: selling works Sold 10 Up shares after 1121 ms
+ok   the portfolio names the length
+ok   phone /crypto: fits the width
+ok   phone /btc-1d: fits the width
+     trades made: 8
+     answer times (ms): me 650, me 933, orders 508, me 870, orders 763, me 758, me 1108, orders 418, me 553, orders 562, me 533, orders 694, me 1397, me 1202, orders 453, me 1574, me 591, me 931, orders 575, me 612, orders 601, me 713, me 976, me 1210, me 596, me 625
+PAGE TEST END: 22 ok, 0 failed
+# finished 1-hour rounds
+{"ok":true,"market":"btc-1h","rounds":[{"id":"504d5550444f574e524e4431000000041e03003c00000000000000006b352a80","startS":1798646400,"endS":1798650000,"status":"PAID","winner":"NO","returns":{"YES":-0.004029,"NO":0},"volume":"19.0026","proofHash":"4e2def6c403b8c370a12d75eecf055bd7a8ebacaf8af4c8d1e57a212880364ec","resultTx":"dd771e4e3a853cbdf879ce35e28cf1d42e1f8824d05aa7d49d32dbc29c531a14"}]}
+{"ok":true,"market":"eth-1h","rounds":[{"id":"504d5550444f574e524e4431000000051e03003c00000000000000006b352a80","startS":1798646400,"endS":1798650000,"status":"PROVEN","winner":"NO","returns":{"YES":-0.004244,"NO":0},"volume":"0","proofHash":"1a93786e063d6b501795b56be098bf333f0c16a851c8dadde528b6d3606e8590","resultTx":null}]}

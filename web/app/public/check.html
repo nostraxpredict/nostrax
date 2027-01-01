@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Check our trades · Nostrax</title>
+<style>
+:root{--gold:#fdda24;--bg:#0f0f0f;--panel:#151515;--line:#303030;--mut:#a6a6a6;--green:#8ee6b7;--red:#ff9287}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 Figtree,system-ui,sans-serif}main{max-width:760px;margin:0 auto;padding:28px 18px 60px}a{color:var(--gold)}h1{font-size:28px;margin:14px 0 6px}
+p{color:var(--mut);margin:6px 0 14px}.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 18px;margin:16px 0}.row{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start}.row:last-child{border:0}.row small{color:var(--mut);display:block;overflow-wrap:anywhere}
+.mark{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#262626}.ok .mark{background:var(--green);color:#063}.no .mark{background:var(--red);color:#500}.big{font-size:20px;font-weight:700;padding:14px 0}.good{color:var(--green)}.wrong{color:var(--red)}
+progress{width:100%;accent-color:var(--gold)}button,.btn{background:var(--gold);color:#111;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}.row .grow{flex:1;min-width:0}ul{color:var(--mut);padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+<a href="/">← Back to the markets</a>
+<h1>Check our trades</h1>
+<p id="intro">Your own browser downloads the record of every order of a finished market, runs the matching again, and compares it with the trades on Stellar. You do not have to believe us.</p>
+<div id="out"></div>
+</main>
+<script>
+const out = document.getElementById("out"), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const id = new URLSearchParams(location.search).get("round");
+const time = (s) => new Date(s * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+const mine = () => { try { return JSON.parse(localStorage.getItem("nostrax-receipts") || "[]"); } catch { return []; } };
+function row(ok, name, text) { const r = el("div", "row " + (ok ? "ok" : "no")); r.append(el("span", "mark", ok ? "✓" : "✗")); const g = el("div", "grow"); g.append(el("b", "", name), el("small", "", text)); r.append(g); return r; }
+function start() {
+  const bar = el("progress"), what = el("p", "", "Reading the record…"), box = el("div", "box"); box.style.padding = "18px"; box.append(what, bar); out.replaceChildren(box);
+  const w = new Worker("/checker.js"); let info;
+  const fail = (m) => { const b = el("div", "box"); b.append(el("div", "big wrong", "Not checked"), el("p", "", m)); out.replaceChildren(b); };
+  w.onerror = () => fail("The checker could not start in this browser.");
+  w.onmessage = ({ data: m }) => {
+    if (m.error) return fail(m.error);
+    if (m.info) { info = m.info; document.getElementById("intro").textContent = info.title + ", " + time(info.startS) + " to " + time(info.endS); return; }
+    if (m.what) { what.textContent = m.what + "… " + m.done + " of " + m.all; bar.max = m.all || 1; bar.value = m.done; return; }
+    const r = m.report, b = el("div", "box"); b.append(el("div", "big " + (r.ok ? "good" : "wrong"), r.ok ? "Everything fits" : "Something does not fit")); for (const s of r.steps) b.append(row(s.ok, s.name, s.text)); out.replaceChildren(b);
+    const n = Object.values(r.removed).reduce((a, x) => a + x, 0), more = el("div", "box"), l = el("ul"); more.append(el("div", "big", "What this does not show")); for (const t of m.limits) l.append(el("li", "", t)); if (n) l.append(el("li", "", n + " waiting orders were taken off by the server itself (" + Object.entries(r.removed).map(([k, v]) => k.toLowerCase().replace(/_/g, " ") + ": " + v).join(", ") + ").")); more.append(l); out.append(more);
+    const end = el("p"); end.append(el("a", "", "Download the record")); end.firstChild.href = "/api/rounds/" + id + "/record.jsonl"; end.append(" · Fingerprint of the record: " + r.lastHash.slice(0, 16)); end.style.overflowWrap = "anywhere"; out.append(end);
+    document.body.dataset.done = r.ok ? "ok" : "no";
+  };
+  w.postMessage({ roundId: id, receipts: mine(), horizon: "https://horizon-testnet.stellar.org" });
+}
+async function list() {
+  out.replaceChildren(el("p", "", "Looking for finished rounds…"));
+  const c = await (await fetch("/api/config")).json(), all = [];
+  await Promise.all(c.markets.filter((m) => m.kind === "rounds").map(async (m) => { const r = await (await fetch("/api/rounds?limit=100&market=" + m.key)).json(); for (const x of r.rounds) if (x.recorded && Number(x.volume) > 0) all.push({ ...x, title: m.title }); }));
+  all.sort((a, b) => b.endS - a.endS); const b = el("div", "box"); if (!all.length) b.append(el("p", "", "No finished round with trades yet."));
+  for (const x of all.slice(0, 20)) { const r = el("div", "row"), g = el("div", "grow"), a = el("a", "btn", "Check"); a.href = "?round=" + x.id; g.append(el("b", "", x.title), el("small", "", time(x.startS) + " to " + time(x.endS) + " · $" + Number(x.volume).toFixed(2) + " traded")); r.append(g, a); b.append(r); } out.replaceChildren(b);
+}
+if (id) start(); else list().catch(() => out.replaceChildren(el("p", "", "The list could not be read. Please try again.")));
+</script>
+</body>
+</html>

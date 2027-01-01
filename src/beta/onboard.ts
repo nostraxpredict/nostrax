@@ -2,7 +2,7 @@
 // The state is always read from the chain, so an interrupted sign-up continues where it stopped. The test dollars are given in the same atomic transaction as the trustline: it can only happen once per account.
 import { createHash } from 'node:crypto';
 import { Account, Address, Asset, Contract, Keypair, Networks, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr, type Transaction } from '@stellar/stellar-sdk';
-import type { BetaAccount, BetaDb } from './db.js'; const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+import type { BetaAccount, BetaDb } from './db.js'; import type { Move, Prepared } from './funds.js'; const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export interface OnboardCfg { server: rpc.Server; contractId: string; asset: { code: string; issuer: string }; /** pays all fees and opens accounts */ sponsor: Keypair; /** holds the test dollars */ faucet: Keypair; grantUnits: bigint }
 /** The wallet signs this once: "this wallet and this trading key belong to this login". Stops anybody from registering another person's address. */
 export const bindHash = (network: string, userId: string, address: string, tradingKey: string): Buffer => createHash('sha256').update(`Nostrax account link v1|${network}|${userId}|${address}|${tradingKey}`).digest();
@@ -24,6 +24,14 @@ export class Onboarder {
     for (let i = 0; i < 75; i++) { await sleep(1000); const g = await this.c.server.getTransaction(r.hash).catch(() => null); if (g?.status === 'SUCCESS') return 'ok'; if (g?.status === 'FAILED') return 'failed'; } throw new Error('the network has not answered yet');
   }
   private bump(tx: Transaction) { const b = TransactionBuilder.buildFeeBumpTransaction(this.c.sponsor, String(Math.max(10_000, Math.ceil(Number(tx.fee) * 1.1))), tx, Networks.TESTNET); b.sign(this.c.sponsor); return b; }
+  // ---- moving dollars later (src/beta/funds.ts)
+  /** the announced withdrawal of this account on the contract */
+  async request(a: string): Promise<{ amount: bigint; readyS: number } | null> { const k = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Address(this.c.contractId).toScAddress(), key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('WReq'), new Address(a).toScVal()]), durability: xdr.ContractDataDurability.persistent })); const e = (await this.c.server.getLedgerEntries(k)).entries[0]; if (!e || e.val.type !== 'contractData') return null; const v = scValToNative(e.val.contractData.val) as [bigint, bigint]; return { amount: BigInt(v[0]), readyS: Number(v[1]) }; }
+  async prepare(a: string, move: Move, amount: bigint): Promise<Prepared> {
+    const me = new Address(a).toScVal(), n = nativeToScVal(amount, { type: 'i128' }), [fn, args] = move === 'DEPOSIT' ? ['deposit', [me, n]] as const : move === 'WITHDRAW' ? ['request_withdraw', [me, n]] as const : [move === 'FINISH' ? 'execute_withdraw' : 'cancel_withdraw', [me]] as const;
+    const S = 90, validUntilMs = (Math.floor(Date.now() / 1000) + S) * 1000; let tx: Transaction; for (let i = 0; ; i++) { try { tx = await this.c.server.prepareTransaction(new TransactionBuilder(await this.c.server.getAccount(a), { fee: '10000', networkPassphrase: Networks.TESTNET, timebounds: { minTime: 0, maxTime: validUntilMs / 1000 } }).addOperation(new Contract(this.c.contractId).call(fn, ...args)).build()) as Transaction; break; } catch (e) { if (move !== 'FINISH' || i >= 5) throw e; await sleep(2000); /* the clock of the network runs a few seconds behind ours */ } }
+    const kp = Keypair.fromPublicKey(a); return { hash: Buffer.from(tx.hash()), validUntilMs, send: async (sig) => { tx.addDecoratedSignature(new xdr.DecoratedSignature({ hint: kp.signatureHint(), signature: sig })); return this.send(this.bump(tx)); } };
+  }
   /** opens the account itself (needs no signature of the user); one at a time because all use the sponsor's sequence number */
   private open(address: string): Promise<void> { const run = async () => { if (await this.account(address)) return; const tx = new TransactionBuilder(await this.c.server.getAccount(this.c.sponsor.publicKey()), { fee: '10000', networkPassphrase: Networks.TESTNET }).addOperation(Operation.createAccount({ destination: address, startingBalance: '3' })).setTimeout(60).build(); tx.sign(this.c.sponsor); if ((await this.send(tx)) !== 'ok' && !(await this.account(address))) throw new Error('the account could not be opened, please try again'); }; const p = this.q.then(run, run); this.q = p.catch(() => undefined); return p; }
   /** At the start of the server: accounts marked ready that never received or traded anything go back to the setup, which then pays the gift. */

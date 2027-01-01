@@ -1,0 +1,51 @@
+Booting VM for replica 1
+[nostrax] first start: building your own copy on Stellar Testnet, about three minutes
+[nostrax] 1/40 account issuer
+[nostrax] 2/40 account payer
+[nostrax] 3/40 account sponsor
+[nostrax] 4/40 account admin
+[nostrax] 5/40 account sub1
+[nostrax] 6/40 account faucet
+[nostrax] 7/40 account bot-btc
+[nostrax] 8/40 account bot
+[nostrax] 9/40 account bot-eth-1h
+[nostrax] 10/40 account bot-btc-1h
+[nostrax] 11/40 account bot-eth
+[nostrax] 12/40 test dollars bot-eth-1h
+[nostrax] 13/40 test dollars faucet
+[nostrax] 14/40 test dollars bot-btc-1h
+[nostrax] 15/40 test dollars bot
+[nostrax] 16/40 test dollars bot-eth
+[nostrax] 17/40 test dollars bot-btc
+[nostrax] 18/40 test dollar contract
+[nostrax] 19/40 code pm_exchange_v70
+[nostrax] 20/40 code updown_oracle
+[nostrax] 21/40 contract
+[nostrax] 22/40 fee money 1
+[nostrax] 23/40 helper contract
+[nostrax] 24/40 fee money 2
+[nostrax] 25/40 contract settings
+[nostrax] 26/40 series btc-sol
+[nostrax] 27/40 trading key bot-eth
+[nostrax] 28/40 trading key bot-eth-1h
+[nostrax] 29/40 trading key bot-btc-1h
+[nostrax] 30/40 trading key bot-btc
+[nostrax] 31/40 trading key bot
+[nostrax] 32/40 series btc
+[nostrax] 33/40 deposit bot-btc-1h
+[nostrax] 34/40 deposit bot-eth-1h
+[nostrax] 35/40 deposit bot-eth
+[nostrax] 36/40 deposit bot-btc
+[nostrax] 37/40 deposit bot
+[nostrax] 38/40 series eth
+[nostrax] 39/40 series btc-1h
+[nostrax] 40/40 series eth-1h
+2027-01-01T07:30:55.657Z info started: {"requeued":0,"foundSettled":0,"fills":0,"live":0,"repaired":0,"settled":0,"failed":0,"droppedOrders":0,"quarantined":0,"locks":0}
+2027-01-01T07:30:55.746Z warn login without a password: for a private copy only
+2027-01-01T07:30:55.750Z info web address ready on port 8080
+
+  Nostrax is ready:  http://localhost:8080
+  Your contract:     https://stellar.expert/explorer/testnet/contract/CAYBPXSUWHFSYSGP6E5DXCTZ2VUDKYSSJK5PTDFLUIRHJBJCOVZEIVKY
+  Same code as ours: sha256 6ee60e517c13956d83e8f7c8575fdd8de0a03b04a432bd4913d956eaa8862587
+  Stop: Ctrl+C. Start again with the same data: docker compose up. Start from zero: docker compose down -v
+

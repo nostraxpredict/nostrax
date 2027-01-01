@@ -29,7 +29,7 @@
 .keep a:focus-visible,
 .keep input:focus-visible,
 .keep select:focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 1px solid #8a8a8a;
   outline-offset: 3px;
 }
 .keep button:hover:not(:disabled) {
@@ -521,6 +521,7 @@
   margin: 0;
   width: 100%;
   min-height: 48px;
+  font-size: 15px;
 }
 .keep .profit-card {
   display: flex;
@@ -750,4 +751,30 @@
   .keep .wrap {
     width: 94%;
   }
+}
+
+/* activity: receipt and check under the Stellar link */
+.checkIt {
+  display: block;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.keep .waiting {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid #6b5f1d;
+  border-radius: 10px;
+}
+.keep .waiting p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.keep .waiting button {
+  flex: 1;
+  padding: 9px;
+  border-radius: 8px;
+  background: #2a2a2a;
 }

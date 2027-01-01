@@ -2,8 +2,9 @@ import { createRoot } from "react-dom/client";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import * as D from "./data";
 import { Browse } from "./Home";
-import { Game, MarketPage, NBA } from "./Market";
+import { Game, MarketPage, Sports } from "./Market";
 import { Feedback, Leaderboard } from "./Pages";
+import { MoveMoney } from "./Money";
 import { Portfolio } from "./Portfolio";
 import { Footer, Header } from "./Shell";
 import { useTicket } from "./Ticket";
@@ -23,11 +24,12 @@ function App() {
   const [round, change] = useState<number | null>(null),
     [query, setQuery] = useState(""),
     [period, setPeriod] = useState(D.firstPeriod),
-    [name, setName] = useState("");
+    [name, setName] = useState(""),
+    [sheet, showSheet] = useState(false); // phones: the ticket of a market page
   const dialog = useRef<HTMLDialogElement>(null);
   const shown = D.roundAt(round),
     r = D.viewRound(shown),
-    onMarket = d.page === "Market" || d.page === "NBA";
+    onMarket = d.page === "Market" || d.page === "Sports";
   D.useChart(shown);
   useEffect(() => {
     if (d.screen === "Username") D.suggestName().then((v) => setName((old) => old || v));
@@ -35,6 +37,15 @@ function App() {
     else dialog.current?.close();
   }, [d.screen]);
   useEffect(() => change(null), [D.market.key]);
+  useEffect(() => {
+    if (d.page !== "Market") showSheet(false);
+  }, [d.page]);
+  useEffect(() => {
+    const close = (e: Event) => (e.type === "popstate" || (e as KeyboardEvent).key === "Escape") && showSheet(false);
+    addEventListener("popstate", close);
+    addEventListener("keydown", close);
+    return () => (removeEventListener("popstate", close), removeEventListener("keydown", close));
+  }, []);
   useEffect(() => {
     if (D.current.start === round) change(null);
   }, [D.current.start, round]);
@@ -49,14 +60,15 @@ function App() {
     change(q === D.current ? null : q.start);
     d.open("");
   }
-  function openMarket(key: string, c: D.Coin = D.initialCoin) {
+  function openMarket(key: string, side?: D.Coin) {
     setQuery("");
     d.go("Market", key);
     setTimeout(() => {
       // after the market has changed, which resets the ticket
       change(null);
       t.turn("Buy");
-      t.pick(c);
+      t.pick(side ?? D.initialCoin);
+      showSheet(!!side);
     });
   }
   function sell(q: { market: string; coin: D.Coin; start: number; shares: number }) {
@@ -66,6 +78,7 @@ function App() {
       t.turn("Sell");
       t.pick(q.coin);
       t.setAmount(q.shares);
+      showSheet(true);
     });
     setTimeout(() => {
       const button = document.querySelector<HTMLElement>(".openBet"); // on phones the ticket of a game is closed
@@ -96,14 +109,14 @@ function App() {
         </div>
       ) : (
         <div className="ui">
-          {d.page === "NBA" ? (
-            <NBA {...market} />
+          {d.page === "Sports" ? (
+            <Sports {...market} />
           ) : d.page !== "Market" ? (
             <Browse key={d.page} d={d} open={openMarket} query={query} clear={() => setQuery("")} />
-          ) : D.market.group === "sports" ? (
+          ) : D.isGame() ? (
             <Game key={D.market.key} {...market} />
           ) : (
-            <MarketPage key={D.market.key} {...market} />
+            <MarketPage key={D.isQuestion(D.market) ? D.market.set!.key : D.market.key} {...market} sheet={sheet} showSheet={showSheet} />
           )}
         </div>
       )}
@@ -129,7 +142,7 @@ function App() {
           {d.screen === "How it works" && !onMarket && (
             <>
               <p>Every market is a question with two sides. The price of a side is its chance: 62¢ means about 62%. A winning share pays $1, a losing one pays nothing. You can sell before the end.</p>
-              <p>Crypto: a new round starts every five minutes. The contract on Stellar decides it itself from the prices of the Reflector oracle.</p>
+              <p>Crypto: rounds of five minutes, one hour or one day, one after the other. The contract on Stellar decides it itself from the prices of the Reflector oracle.</p>
               <p>Sports and politics: {D.eventNote}</p>
               <p>{D.disclaimer}</p>
             </>
@@ -181,6 +194,7 @@ function App() {
               </button>
             </form>
           )}
+          {(d.screen === D.addMoney || d.screen === D.takeMoney) && <MoveMoney key={d.screen} d={d} add={d.screen === D.addMoney} />}
           {d.screen === "Account setup" && (
             <>
               {D.steps.map((s, i) => (
