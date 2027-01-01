@@ -2,7 +2,7 @@
 
 Will Bitcoin be higher in five minutes? Which coin does better, BTC or SOL? Who wins tonight's game? Pick a side, tap an amount, sell whenever you like or wait for the result.
 
-**Try it now:** https://beta-app-production-cf44cd55.up.railway.app (Stellar **Testnet**, test dollars, no real money). Log in with an email address or Google: you get a username, a Stellar account and 1,000 test dollars in about 30 seconds. There is no wallet to install, no seed phrase and no network fee to pay.
+**Try it now:** https://nostrax.fun (the domain is new; if it does not open for you yet, [this address](https://beta-app-production-cf44cd55.up.railway.app) shows the same site; Stellar **Testnet**, test dollars, no real money). Log in with an email address or Google: you get a username, a Stellar account and 1,000 test dollars in about 30 seconds. There is no wallet to install, no seed phrase and no network fee to pay.
 
 **Run it yourself:** `docker compose up`, see [How to run](#how-to-run). No key, no account and no setting is needed.
 
@@ -12,7 +12,7 @@ Will Bitcoin be higher in five minutes? Which coin does better, BTC or SOL? Who 
 
 1. **A market on which coin does better.** BTC vs SOL compares two coins in percent, so the question works in rising, falling and flat markets.
 2. **The contract decides, not us.** At the end of a round the contract itself reads the prices of the [Reflector](https://reflector.network) oracle on Stellar and picks the winner. No key of ours can set or change the result of a crypto round, and anyone can trigger the decision.
-3. **You can check the exchange itself.** Orders are matched off-chain for speed, so every order gets a receipt signed by our server. After a round its whole record is public, and [/check.html](https://beta-app-production-cf44cd55.up.railway.app/check.html) runs the matching again in your own browser.
+3. **You can check the exchange itself.** Orders are matched off-chain for speed, so every order gets a receipt signed by our server. After a round its whole record is public, and [/check.html](https://nostrax.fun/check.html) runs the matching again in your own browser.
 4. **Rounds that cost nothing until somebody trades.** A series is registered once; its rounds exist by rule. That makes a new market every five minutes affordable on Stellar.
 
 ## Who it is for
@@ -23,11 +23,11 @@ We have not measured demand yet: so far the trades come almost only from our bot
 
 ## A short tour (one round takes five minutes)
 
-1. Open the [live page](https://beta-app-production-cf44cd55.up.railway.app) and log in with an email address. The account and the test dollars take about 30 seconds.
+1. Open the [live page](https://nostrax.fun) and log in with an email address. The account and the test dollars take about 30 seconds.
 2. Open **BTC vs SOL** or **BTC Up or Down**. If the round is about to end, wait for the next one.
 3. Tap an amount on one side. You can sell again right away, or wait for the result.
 4. After the round the payout is in your balance. Your portfolio shows the trade with its transaction on Stellar.
-5. Open [/check.html](https://beta-app-production-cf44cd55.up.railway.app/check.html) and check a finished round yourself.
+5. Open [/check.html](https://nostrax.fun/check.html) and check a finished round yourself.
 
 No login wanted? [Check it on Stellar Testnet](#check-it-on-stellar-testnet) lists the contract and real transactions.
 
@@ -147,7 +147,7 @@ Browser (React)                Server (Node.js, one process)                Stel
 
 A round in which nobody traded is decided on our server only and has no transaction: nothing has to be paid, and the result can be recalculated from the public prices.
 
-Live data without logging in: [`/api/rounds`](https://beta-app-production-cf44cd55.up.railway.app/api/rounds), `/api/rounds/{id}/proof`, [`/api/bot`](https://beta-app-production-cf44cd55.up.railway.app/api/bot) (the bot's own result, kept public).
+Live data without logging in: [`/api/rounds`](https://nostrax.fun/api/rounds), `/api/rounds/{id}/proof`, [`/api/bot`](https://nostrax.fun/api/bot) (the bot's own result, kept public).
 
 ## What is simulated, and what is not
 
