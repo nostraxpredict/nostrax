@@ -18,13 +18,26 @@ export interface SchedulerOptions {
 }
 
 export class ProviderError extends Error {
-  constructor(msg: string, readonly status?: number, readonly retryable = false) { super(redact(msg)); }
+  constructor(
+    msg: string,
+    readonly status?: number,
+    readonly retryable = false,
+  ) {
+    super(redact(msg));
+  }
 }
 export class ProviderOutage extends ProviderError {
-  constructor(msg: string) { super(msg, undefined, true); }
+  constructor(msg: string) {
+    super(msg, undefined, true);
+  }
 }
 
-export interface RateLimitState { limit?: number; remaining?: number; resetSeconds?: number; observedAt: number }
+export interface RateLimitState {
+  limit?: number;
+  remaining?: number;
+  resetSeconds?: number;
+  observedAt: number;
+}
 
 /**
  * The only component allowed to call the provider. Serializes requests, enforces the shared budget with
@@ -33,7 +46,8 @@ export interface RateLimitState { limit?: number; remaining?: number; resetSecon
  */
 /** Node's fetch reports every network failure as a bare 'TypeError: fetch failed'; the real reason (ENOTFOUND, ETIMEDOUT, ECONNRESET, ...) is in `cause`. Keep it so an outage can be diagnosed from the log. */
 export function errWithCause(e: unknown): string {
-  const c = (e as { cause?: { code?: string; message?: string } } | undefined)?.cause; const extra = c ? ` [cause: ${c.code ?? c.message ?? 'unknown'}]` : '';
+  const c = (e as { cause?: { code?: string; message?: string } } | undefined)?.cause;
+  const extra = c ? ` [cause: ${c.code ?? c.message ?? 'unknown'}]` : '';
   return `${String(e)}${extra}`;
 }
 export class RequestScheduler {
@@ -50,8 +64,15 @@ export class RequestScheduler {
 
   constructor(opts: SchedulerOptions) {
     this.o = {
-      maxAttempts: 5, baseBackoffMs: 1000, maxBackoffMs: 60_000, breakerThreshold: 5, breakerCooldownMs: 60_000,
-      fetchImpl: fetch, sleep: (ms) => new Promise((r) => setTimeout(r, ms)), now: () => Date.now(), random: Math.random,
+      maxAttempts: 5,
+      baseBackoffMs: 1000,
+      maxBackoffMs: 60_000,
+      breakerThreshold: 5,
+      breakerCooldownMs: 60_000,
+      fetchImpl: fetch,
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      now: () => Date.now(),
+      random: Math.random,
       ...opts,
     };
     if (!(this.o.rpm > 0)) throw new Error('rpm must be > 0');
@@ -60,7 +81,10 @@ export class RequestScheduler {
   /** GET a JSON path. Identical concurrent calls share one provider request. */
   get<T = unknown>(path: string, tag?: string): Promise<T> {
     const hit = this.inflight.get(path);
-    if (hit) { this.stats.deduped++; return hit as Promise<T>; }
+    if (hit) {
+      this.stats.deduped++;
+      return hit as Promise<T>;
+    }
     const p = this.enqueue(() => this.run<T>(path, tag)).finally(() => this.inflight.delete(path));
     this.inflight.set(path, p);
     return p;
@@ -80,22 +104,33 @@ export class RequestScheduler {
     if (at > now) await this.o.sleep(at - now);
     // Header monitor: when the provider says we are nearly out of budget, wait for the window to reset.
     const rl = this.lastRateLimit;
-    if (rl?.remaining !== undefined && rl.limit && rl.remaining <= Math.max(2, Math.floor(rl.limit * 0.05)) && rl.resetSeconds !== undefined) {
+    if (
+      rl?.remaining !== undefined &&
+      rl.limit &&
+      rl.remaining <= Math.max(2, Math.floor(rl.limit * 0.05)) &&
+      rl.resetSeconds !== undefined
+    ) {
       const waitMs = rl.resetSeconds * 1000 + 250 - (this.o.now() - rl.observedAt);
-      if (waitMs > 0) { log('warn', `provider budget nearly exhausted (remaining=${rl.remaining}); waiting ${Math.round(waitMs)}ms`); await this.o.sleep(waitMs); }
+      if (waitMs > 0) {
+        log('warn', `provider budget nearly exhausted (remaining=${rl.remaining}); waiting ${Math.round(waitMs)}ms`);
+        await this.o.sleep(waitMs);
+      }
       this.lastRateLimit = null;
     }
   }
 
   private async run<T>(path: string, tag?: string): Promise<T> {
-    if (this.o.now() < this.breakerOpenUntil) throw new ProviderOutage(`circuit open until ${new Date(this.breakerOpenUntil).toISOString()}`);
+    if (this.o.now() < this.breakerOpenUntil)
+      throw new ProviderOutage(`circuit open until ${new Date(this.breakerOpenUntil).toISOString()}`);
     let lastErr: unknown;
     for (let attempt = 1; attempt <= this.o.maxAttempts; attempt++) {
       await this.pace();
       this.stats.requests++;
       if (tag) this.byTag.set(tag, (this.byTag.get(tag) ?? 0) + 1);
       try {
-        const res = await this.o.fetchImpl(this.o.baseUrl + path, { headers: this.o.apiKey ? { 'x-api-key': this.o.apiKey } : {} });
+        const res = await this.o.fetchImpl(this.o.baseUrl + path, {
+          headers: this.o.apiKey ? { 'x-api-key': this.o.apiKey } : {},
+        });
         this.observe(res);
         if (res.status === 429) {
           this.stats.rateLimited++;
@@ -107,7 +142,10 @@ export class RequestScheduler {
           continue;
         }
         if (res.status >= 500) throw new ProviderError(`HTTP ${res.status}`, res.status, true);
-        if (!res.ok) { this.consecutiveFailures = 0; throw new ProviderError(`HTTP ${res.status} for ${path}`, res.status, false); }
+        if (!res.ok) {
+          this.consecutiveFailures = 0;
+          throw new ProviderError(`HTTP ${res.status} for ${path}`, res.status, false);
+        }
         const body = (await res.json()) as T;
         this.consecutiveFailures = 0;
         return body;
@@ -118,12 +156,19 @@ export class RequestScheduler {
         this.stats.failures++;
         if (this.consecutiveFailures >= this.o.breakerThreshold) {
           this.breakerOpenUntil = this.o.now() + this.o.breakerCooldownMs;
-          throw new ProviderOutage(`provider outage: ${this.consecutiveFailures} consecutive failures (${redact(errWithCause(e))})`);
+          throw new ProviderOutage(
+            `provider outage: ${this.consecutiveFailures} consecutive failures (${redact(errWithCause(e))})`,
+          );
         }
-        if (attempt < this.o.maxAttempts) { this.stats.retries++; await this.o.sleep(this.backoff(attempt)); }
+        if (attempt < this.o.maxAttempts) {
+          this.stats.retries++;
+          await this.o.sleep(this.backoff(attempt));
+        }
       }
     }
-    throw lastErr instanceof ProviderError ? lastErr : new ProviderError(`request failed after retries: ${redact(lastErr)}`, undefined, true);
+    throw lastErr instanceof ProviderError
+      ? lastErr
+      : new ProviderError(`request failed after retries: ${redact(lastErr)}`, undefined, true);
   }
 
   private backoff(attempt: number): number {
@@ -137,7 +182,10 @@ export class RequestScheduler {
     if (ra) {
       const secs = Number(ra);
       if (Number.isFinite(secs)) ms = secs * 1000;
-      else { const t = Date.parse(ra); if (!Number.isNaN(t)) ms = Math.max(0, t - this.o.now()); }
+      else {
+        const t = Date.parse(ra);
+        if (!Number.isNaN(t)) ms = Math.max(0, t - this.o.now());
+      }
     }
     if (ms === null) {
       const reset = Number(res.headers.get('RateLimit-Reset'));
@@ -147,8 +195,14 @@ export class RequestScheduler {
   }
 
   private observe(res: Response): void {
-    const n = (h: string) => { const v = res.headers.get(h); return v === null || v === '' ? undefined : Number(v); };
-    const limit = n('RateLimit-Limit'), remaining = n('RateLimit-Remaining'), resetSeconds = n('RateLimit-Reset');
-    if (limit !== undefined || remaining !== undefined) this.lastRateLimit = { limit, remaining, resetSeconds, observedAt: this.o.now() };
+    const n = (h: string) => {
+      const v = res.headers.get(h);
+      return v === null || v === '' ? undefined : Number(v);
+    };
+    const limit = n('RateLimit-Limit'),
+      remaining = n('RateLimit-Remaining'),
+      resetSeconds = n('RateLimit-Reset');
+    if (limit !== undefined || remaining !== undefined)
+      this.lastRateLimit = { limit, remaining, resetSeconds, observedAt: this.o.now() };
   }
 }

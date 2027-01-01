@@ -10,7 +10,7 @@ Without a browser:
 - `curl http://localhost:8080/api/config` lists the contract and the markets, `curl "http://localhost:8080/api/market?market=btc"` prices and order book.
 - Full API with an example client: `docs/BETA_API.md`.
 
-In a browser: **Log in** needs no email in this copy; choose a username, wait about 30 seconds for the account, open a market, buy a side. Orders close one minute before the end of a round: wait for the next one.
+In a browser: **Log in** needs no email in this copy; choose a username, wait about 30 seconds for the account, open a market, buy a side. Orders close 30 seconds before the end of a round: wait for the next one.
 
 ## Tests
 - `npm install && npm test`

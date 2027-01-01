@@ -1,10 +1,29 @@
-const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+const MONTHS = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+];
 
 /** Offset (ms) of America/New_York from UTC at the given instant. */
 function nyOffsetMs(utcMs: number): number {
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/New_York', hourCycle: 'h23',
-    year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+    timeZone: 'America/New_York',
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
   }).formatToParts(new Date(utcMs));
   const g = (t: string) => Number(parts.find((p) => p.type === t)!.value);
   const asUtc = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'), g('second'));
@@ -28,6 +47,6 @@ export function parseEasternDateTime(text: string): { iso: string; matched: stri
   if (mo < 0) return null;
   let h = Number(m[4]);
   if (h < 1 || h > 12) return null;
-  h = h % 12 + (m[6]!.toUpperCase() === 'PM' ? 12 : 0);
+  h = (h % 12) + (m[6]!.toUpperCase() === 'PM' ? 12 : 0);
   return { iso: easternToUtcIso(Number(m[3]), mo, Number(m[2]), h, Number(m[5])), matched: m[0] };
 }

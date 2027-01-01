@@ -8,7 +8,14 @@ import { log } from '../redact.js';
 /** 'not-submitted': the transport can prove nothing reached the network (safe to retry anywhere). 'unknown': it may have been sent: ask the chain, never resubmit blindly. */
 export type SubmitOutcome = 'not-submitted' | 'unknown';
 export class SubmissionError extends ContractError {
-  constructor(name: string, msg: string, readonly outcome: SubmitOutcome, readonly sentAtMs: number = Date.now()) { super(null, name, msg); }
+  constructor(
+    name: string,
+    msg: string,
+    readonly outcome: SubmitOutcome,
+    readonly sentAtMs: number = Date.now(),
+  ) {
+    super(null, name, msg);
+  }
 }
 
 export interface SettlementTransport {
@@ -28,25 +35,76 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  *    still unused is it sent through the fallback. Batches are atomic and fill ids are replay-protected on-chain, so even a late straggler can only
  *    produce AlreadySettled, never a double fill. */
 export class FailoverTransport implements SettlementTransport {
-  readonly name: string; readonly stats = { primaryOk: 0, failedOver: 0, recoveredFromUnknown: 0, fellBackAfterUnknown: 0 };
-  constructor(private readonly primary: SettlementTransport, private readonly fallback: SettlementTransport, private readonly o: { slotFor: (slot: string) => string; settleWindowMs?: number; pollMs?: number }) { this.name = `${primary.name}+failover(${fallback.name})`; }
+  readonly name: string;
+  readonly stats = { primaryOk: 0, failedOver: 0, recoveredFromUnknown: 0, fellBackAfterUnknown: 0 };
+  constructor(
+    private readonly primary: SettlementTransport,
+    private readonly fallback: SettlementTransport,
+    private readonly o: { slotFor: (slot: string) => string; settleWindowMs?: number; pollMs?: number },
+  ) {
+    this.name = `${primary.name}+failover(${fallback.name})`;
+  }
   async settleBatch(slot: string, fills: Fill[]): Promise<InvokeResult> {
     const t0 = Date.now();
-    try { const r = await this.primary.settleBatch(slot, fills); this.stats.primaryOk++; return r; } catch (e) {
+    try {
+      const r = await this.primary.settleBatch(slot, fills);
+      this.stats.primaryOk++;
+      return r;
+    } catch (e) {
       const se = e instanceof SubmissionError ? e : null;
-      if (!se) { if (e instanceof ContractError && e.code !== null) throw e; /* contract refusal: final */ if (!(e instanceof ContractError)) throw e; }
-      if (se?.outcome === 'not-submitted' || (!se && e instanceof ContractError && e.code === null && /Channels:(FEE_LIMIT_EXCEEDED|POOL_CAPACITY|INVALID_)/.test(e.name2))) { this.stats.failedOver++; log('warn', `transport failover (not submitted): ${e instanceof Error ? e.message.slice(0, 120) : ''}`); return this.fallback.settleBatch(this.o.slotFor(slot), fills); }
+      if (!se) {
+        if (e instanceof ContractError && e.code !== null) throw e;
+        /* contract refusal: final */
+        if (!(e instanceof ContractError)) throw e;
+      }
+      if (
+        se?.outcome === 'not-submitted' ||
+        (!se &&
+          e instanceof ContractError &&
+          e.code === null &&
+          /Channels:(FEE_LIMIT_EXCEEDED|POOL_CAPACITY|INVALID_)/.test(e.name2))
+      ) {
+        this.stats.failedOver++;
+        log('warn', `transport failover (not submitted): ${e instanceof Error ? e.message.slice(0, 120) : ''}`);
+        return this.fallback.settleBatch(this.o.slotFor(slot), fills);
+      }
       if (!se) throw e; // a known contract-level or tx-level refusal: not a transport problem
       // UNKNOWN: reconcile before anything else
-      const window = this.o.settleWindowMs ?? 60_000, poll = this.o.pollMs ?? 3_000; const until = Math.max(t0, se.sentAtMs) + window;
+      const window = this.o.settleWindowMs ?? 60_000,
+        poll = this.o.pollMs ?? 3_000;
+      const until = Math.max(t0, se.sentAtMs) + window;
       for (;;) {
-        if (await this.primary.fillUsed(fills[0]!.fillId)) { this.stats.recoveredFromUnknown++; const now = Date.now(); return { out: 'recovered: fill id already used on-chain', txHash: null, ms: now - t0, startedAt: t0, endedAt: now }; }
-        if (Date.now() >= until) break; await sleep(poll);
+        if (await this.primary.fillUsed(fills[0]!.fillId)) {
+          this.stats.recoveredFromUnknown++;
+          const now = Date.now();
+          return {
+            out: 'recovered: fill id already used on-chain',
+            txHash: null,
+            ms: now - t0,
+            startedAt: t0,
+            endedAt: now,
+          };
+        }
+        if (Date.now() >= until) break;
+        await sleep(poll);
       }
-      if (await this.primary.fillUsed(fills[0]!.fillId)) { this.stats.recoveredFromUnknown++; const now = Date.now(); return { out: 'recovered: fill id already used on-chain', txHash: null, ms: now - t0, startedAt: t0, endedAt: now }; }
-      this.stats.fellBackAfterUnknown++; log('warn', 'transport failover after reconciled unknown outcome (batch confirmed unused)');
+      if (await this.primary.fillUsed(fills[0]!.fillId)) {
+        this.stats.recoveredFromUnknown++;
+        const now = Date.now();
+        return {
+          out: 'recovered: fill id already used on-chain',
+          txHash: null,
+          ms: now - t0,
+          startedAt: t0,
+          endedAt: now,
+        };
+      }
+      this.stats.fellBackAfterUnknown++;
+      log('warn', 'transport failover after reconciled unknown outcome (batch confirmed unused)');
       return this.fallback.settleBatch(this.o.slotFor(slot), fills);
     }
   }
-  fillUsed(id: string) { return this.primary.fillUsed(id); }
+  fillUsed(id: string) {
+    return this.primary.fillUsed(id);
+  }
 }

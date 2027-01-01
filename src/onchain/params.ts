@@ -2,13 +2,25 @@ import { MarketSpec, marketId, metadataHash, type MarketType } from '../market/m
 import { sha256Hex } from '../canonical.js';
 
 export const MARKET_TYPE_CODE: Record<MarketType, number> = {
-  CRYPTO_UP_DOWN: 1, SPORTS_MONEYLINE: 2, SPORTS_SPREADS: 3, SPORTS_TOTALS: 4, CUSTOM_BINARY: 5, POLITICS_BINARY: 6,
+  CRYPTO_UP_DOWN: 1,
+  SPORTS_MONEYLINE: 2,
+  SPORTS_SPREADS: 3,
+  SPORTS_TOTALS: 4,
+  CUSTOM_BINARY: 5,
+  POLITICS_BINARY: 6,
 };
 const CRYPTO_VOID_GRACE_S = 24 * 3600;
 
 export interface OnchainParams {
-  id: string; metadataHash: string; marketType: number; outcomeCount: number;
-  opensAt: number; tradingCutoff: number; resolveNotBefore: number; voidAfter: number; voidPayout: number[];
+  id: string;
+  metadataHash: string;
+  marketType: number;
+  outcomeCount: number;
+  opensAt: number;
+  tradingCutoff: number;
+  resolveNotBefore: number;
+  voidAfter: number;
+  voidPayout: number[];
 }
 
 const secs = (iso: string) => Math.floor(Date.parse(iso) / 1000);
@@ -28,7 +40,8 @@ export function onchainParams(input: MarketSpec): OnchainParams {
     voidAfter = resolveNotBefore + CRYPTO_VOID_GRACE_S;
   } else if (s.category === 'SPORTS') {
     const end = s.details['nominalEventEnd'];
-    if (typeof end !== 'string' || !t.noResultDeadline) throw new Error('sports market without nominalEventEnd/noResultDeadline');
+    if (typeof end !== 'string' || !t.noResultDeadline)
+      throw new Error('sports market without nominalEventEnd/noResultDeadline');
     resolveNotBefore = secs(end);
     voidAfter = secs(t.noResultDeadline);
   } else if (s.category === 'POLITICS') {
@@ -41,12 +54,25 @@ export function onchainParams(input: MarketSpec): OnchainParams {
     voidAfter = secs(t.noResultDeadline);
   }
   const p: OnchainParams = {
-    id: sha256Hex(marketId(s)), metadataHash: metadataHash(s), marketType: MARKET_TYPE_CODE[s.marketType],
-    outcomeCount: s.outcomes.length, opensAt: secs(t.opensAt), tradingCutoff: secs(t.tradingCutoff),
-    resolveNotBefore, voidAfter, voidPayout: s.voidPayout,
+    id: sha256Hex(marketId(s)),
+    metadataHash: metadataHash(s),
+    marketType: MARKET_TYPE_CODE[s.marketType],
+    outcomeCount: s.outcomes.length,
+    opensAt: secs(t.opensAt),
+    tradingCutoff: secs(t.tradingCutoff),
+    resolveNotBefore,
+    voidAfter,
+    voidPayout: s.voidPayout,
   };
-  if (!(p.opensAt < p.tradingCutoff && (s.category === 'POLITICS' || p.tradingCutoff <= p.resolveNotBefore) && p.resolveNotBefore < p.voidAfter && p.tradingCutoff < p.voidAfter)) {
-    throw new Error(`timing not representable on-chain: ${JSON.stringify({ o: p.opensAt, c: p.tradingCutoff, r: p.resolveNotBefore, v: p.voidAfter })}`);
+  if (!(
+    p.opensAt < p.tradingCutoff &&
+    (s.category === 'POLITICS' || p.tradingCutoff <= p.resolveNotBefore) &&
+    p.resolveNotBefore < p.voidAfter &&
+    p.tradingCutoff < p.voidAfter
+  )) {
+    throw new Error(
+      `timing not representable on-chain: ${JSON.stringify({ o: p.opensAt, c: p.tradingCutoff, r: p.resolveNotBefore, v: p.voidAfter })}`,
+    );
   }
   return p;
 }

@@ -1,0 +1,15 @@
+# REAL Testnet trades, private copy with its own contract, orders stop 30 s before the end
+LATE start: 8 users, markets btc-sol,btc,eth, orders stop 30 s before the end
+round 1 ends 10:05:00: filled so far 61 of 95, waiting for Stellar 17
+round 2 ends 10:10:00: filled so far 126 of 192, waiting for Stellar 25
+round 3 ends 10:15:00: filled so far 203 of 286, waiting for Stellar 32
+round 4 ends 10:20:00: filled so far 275 of 367, waiting for Stellar 29
+round 5 ends 10:25:00: filled so far 345 of 471, waiting for Stellar 27
+round 6 ends 10:30:00: filled so far 402 of 601, waiting for Stellar 29
+LATE matched 60-50 s before the end: 173 trades, settled 173, failed 0, open 0; seconds to Stellar median 10.9 p95 18.7 longest 23.1; seconds left then: median 42 least 27
+LATE matched 50-40 s before the end: 150 trades, settled 150, failed 0, open 0; seconds to Stellar median 11.2 p95 19.4 longest 23; seconds left then: median 32 least 22
+LATE matched 40-35 s before the end: 62 trades, settled 62, failed 0, open 0; seconds to Stellar median 12.9 p95 19.8 longest 21; seconds left then: median 27 least 17
+LATE matched 35-25 s before the end: 81 trades, settled 81, failed 0, open 0; seconds to Stellar median 8.6 p95 18.6 longest 21.3; seconds left then: median 22 least 12
+LATE answers {"FILLED":402,"CANCELLED":27,"BELOW_MIN_ORDER_VALUE":94,"NO_OFFER":77,"SOFT_CLOSE":1} orders after the stop 48 accepted 0 answer ms median 93
+LATE END PASSED: 466 trades, 0 not settled, 8/8 balances equal the chain, alarms 0
+SCRIPT_EXIT=0 RUN=1798797441

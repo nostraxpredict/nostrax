@@ -16,7 +16,11 @@ export function feeAmount(rateBps: number, price: bigint, qty: bigint, model: Fe
   return ceilDiv(qty * m * BigInt(rateBps), S * 10_000n);
 }
 /** Upper bound of the fee for `qty` shares at ANY price: min(p,1-p) <= 1/2 ('min': qty*rate/20000) resp. p(1-p) <= 1/4 ('pq': qty*rate/40000); what an order's signed max_fee must cover to be accepted at all. */
-export function maxPossibleFee(rateBps: number, qty: bigint, model: FeeModel = DEFAULT_FEE_MODEL): bigint { return rateBps === 0 ? 0n : ceilDiv(qty * BigInt(rateBps), model === 'pq' ? 40_000n : 20_000n); }
+export function maxPossibleFee(rateBps: number, qty: bigint, model: FeeModel = DEFAULT_FEE_MODEL): bigint {
+  return rateBps === 0 ? 0n : ceilDiv(qty * BigInt(rateBps), model === 'pq' ? 40_000n : 20_000n);
+}
 /** Order value in base collateral units (floor): qty * price / S. Used by the minimum-order-value rule. */
-export function orderValue(price: bigint, qty: bigint): bigint { return (qty * price) / S; }
+export function orderValue(price: bigint, qty: bigint): bigint {
+  return (qty * price) / S;
+}
 export const MIN_ORDER_VALUE_USDC = 10_000_000n; // approved: 1 USDC = 10^7 base units (Stellar USDC / TUSDC have 7 decimals); 0 disables it (zero-fee Testnet)

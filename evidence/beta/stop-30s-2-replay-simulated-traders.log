@@ -1,0 +1,56 @@
+# REPLAY: real past prices, SIMULATED traders; ERR = measured error of our live estimate
+LATE REPLAY BTCSOL, 96 hours, 1152 rounds, error of our estimate 0.00008: real past prices, SIMULATED traders (12 per round, $25 each)
+CAL {"said":"0-20%","cases":2198,"predicted":1.5,"happened":1.6}
+CAL {"said":"20-40%","cases":170,"predicted":28.1,"happened":36.5}
+CAL {"said":"40-60%","cases":126,"predicted":50.8,"happened":48.4}
+CAL {"said":"60-80%","cases":153,"predicted":71,"happened":70.6}
+CAL {"said":"80-100%","cases":1961,"predicted":98.5,"happened":98.6}
+ROW {"what":"today: 120 to 60 s before the end","fastTraders":"all buy the leader","perRound":1.73,"error":3.57,"centsPerDollar":2.3,"worst":-160,"feesPerRound":0.39}
+ROW {"what":"today: 120 to 60 s before the end","fastTraders":"0% / 0s","perRound":48.13,"error":8.03,"centsPerDollar":34.55,"worst":-1831,"feesPerRound":1.95}
+ROW {"what":"today: 120 to 60 s before the end","fastTraders":"30% / 1s","perRound":27.86,"error":6.84,"centsPerDollar":26.59,"worst":-1524,"feesPerRound":1.41}
+ROW {"what":"today: 120 to 60 s before the end","fastTraders":"100% / 1s","perRound":-4.27,"error":3.71,"centsPerDollar":-13.12,"worst":-744,"feesPerRound":0.4}
+ROW {"what":"today: 120 to 60 s before the end","fastTraders":"100% / 2s","perRound":-4.52,"error":4.64,"centsPerDollar":-9.8,"worst":-872,"feesPerRound":0.56}
+ROW {"what":"new: 60 to 30 s before the end","fastTraders":"all buy the leader","perRound":3.59,"error":3.5,"centsPerDollar":6.61,"worst":-173,"feesPerRound":0.26}
+ROW {"what":"new: 60 to 30 s before the end","fastTraders":"0% / 0s","perRound":47.28,"error":8.2,"centsPerDollar":41.16,"worst":-1972,"feesPerRound":1.68}
+ROW {"what":"new: 60 to 30 s before the end","fastTraders":"30% / 1s","perRound":30.95,"error":5.55,"centsPerDollar":36.97,"worst":-1459,"feesPerRound":1.19}
+ROW {"what":"new: 60 to 30 s before the end","fastTraders":"100% / 1s","perRound":-0.52,"error":3.05,"centsPerDollar":-2.47,"worst":-815,"feesPerRound":0.26}
+ROW {"what":"new: 60 to 30 s before the end","fastTraders":"100% / 2s","perRound":-0.94,"error":3.61,"centsPerDollar":-3.16,"worst":-907,"feesPerRound":0.36}
+ROW {"what":"new, 1 cent wider","fastTraders":"all buy the leader","perRound":4.21,"error":3.47,"centsPerDollar":7.75,"worst":-165,"feesPerRound":0.24}
+ROW {"what":"new, 1 cent wider","fastTraders":"0% / 0s","perRound":57.1,"error":8.18,"centsPerDollar":47.1,"worst":-1861,"feesPerRound":1.84}
+ROW {"what":"new, 1 cent wider","fastTraders":"30% / 1s","perRound":36.39,"error":5.43,"centsPerDollar":42.66,"worst":-1389,"feesPerRound":1.25}
+ROW {"what":"new, 1 cent wider","fastTraders":"100% / 1s","perRound":0.76,"error":2.14,"centsPerDollar":4.31,"worst":-415,"feesPerRound":0.23}
+ROW {"what":"new, 1 cent wider","fastTraders":"100% / 2s","perRound":0,"error":2.9,"centsPerDollar":0.01,"worst":-845,"feesPerRound":0.31}
+ROW {"what":"new, 2 cents wider","fastTraders":"all buy the leader","perRound":4.77,"error":3.45,"centsPerDollar":8.8,"worst":-159,"feesPerRound":0.23}
+ROW {"what":"new, 2 cents wider","fastTraders":"0% / 0s","perRound":69.96,"error":8.31,"centsPerDollar":53.41,"worst":-1718,"feesPerRound":2.05}
+ROW {"what":"new, 2 cents wider","fastTraders":"30% / 1s","perRound":44.23,"error":5.45,"centsPerDollar":49.07,"worst":-1284,"feesPerRound":1.38}
+ROW {"what":"new, 2 cents wider","fastTraders":"100% / 1s","perRound":1.01,"error":1.76,"centsPerDollar":7.32,"worst":-362,"feesPerRound":0.18}
+ROW {"what":"new, 2 cents wider","fastTraders":"100% / 2s","perRound":0.25,"error":2.55,"centsPerDollar":1.26,"worst":-786,"feesPerRound":0.26}
+LATE REPLAY END
+LATE REPLAY BTC, 96 hours, 1152 rounds, error of our estimate 0.00008: real past prices, SIMULATED traders (12 per round, $25 each)
+CAL {"said":"0-20%","cases":2157,"predicted":0.8,"happened":1.3}
+CAL {"said":"20-40%","cases":104,"predicted":29.6,"happened":27.9}
+CAL {"said":"40-60%","cases":97,"predicted":50.8,"happened":66}
+CAL {"said":"60-80%","cases":108,"predicted":71.6,"happened":74.1}
+CAL {"said":"80-100%","cases":2142,"predicted":99,"happened":98.7}
+ROW {"what":"today: 120 to 60 s before the end","fastTraders":"all buy the leader","perRound":3.71,"error":3.16,"centsPerDollar":7.06,"worst":-180,"feesPerRound":0.26}
+ROW {"what":"today: 120 to 60 s before the end","fastTraders":"0% / 0s","perRound":47.08,"error":6.8,"centsPerDollar":41.34,"worst":-1262,"feesPerRound":1.68}
+ROW {"what":"today: 120 to 60 s before the end","fastTraders":"30% / 1s","perRound":25.88,"error":6.35,"centsPerDollar":32.43,"worst":-1312,"feesPerRound":1.15}
+ROW {"what":"today: 120 to 60 s before the end","fastTraders":"100% / 1s","perRound":-2.53,"error":1.94,"centsPerDollar":-29.49,"worst":-569,"feesPerRound":0.11}
+ROW {"what":"today: 120 to 60 s before the end","fastTraders":"100% / 2s","perRound":-4.78,"error":2.93,"centsPerDollar":-31.09,"worst":-699,"feesPerRound":0.19}
+ROW {"what":"new: 60 to 30 s before the end","fastTraders":"all buy the leader","perRound":2.73,"error":3.06,"centsPerDollar":8.18,"worst":-154,"feesPerRound":0.17}
+ROW {"what":"new: 60 to 30 s before the end","fastTraders":"0% / 0s","perRound":46.91,"error":6.65,"centsPerDollar":50.51,"worst":-1381,"feesPerRound":1.46}
+ROW {"what":"new: 60 to 30 s before the end","fastTraders":"30% / 1s","perRound":27.52,"error":5.8,"centsPerDollar":42.99,"worst":-1899,"feesPerRound":0.99}
+ROW {"what":"new: 60 to 30 s before the end","fastTraders":"100% / 1s","perRound":0.36,"error":0.75,"centsPerDollar":7.47,"worst":-226,"feesPerRound":0.06}
+ROW {"what":"new: 60 to 30 s before the end","fastTraders":"100% / 2s","perRound":-0.07,"error":1.23,"centsPerDollar":-0.77,"worst":-353,"feesPerRound":0.11}
+ROW {"what":"new, 1 cent wider","fastTraders":"all buy the leader","perRound":3.12,"error":3.04,"centsPerDollar":9.36,"worst":-147,"feesPerRound":0.16}
+ROW {"what":"new, 1 cent wider","fastTraders":"0% / 0s","perRound":56.34,"error":6.74,"centsPerDollar":56.32,"worst":-1271,"feesPerRound":1.62}
+ROW {"what":"new, 1 cent wider","fastTraders":"30% / 1s","perRound":32.85,"error":5.65,"centsPerDollar":49.06,"worst":-1737,"feesPerRound":1.06}
+ROW {"what":"new, 1 cent wider","fastTraders":"100% / 1s","perRound":0.16,"error":0.55,"centsPerDollar":4.66,"worst":-114,"feesPerRound":0.05}
+ROW {"what":"new, 1 cent wider","fastTraders":"100% / 2s","perRound":-0.08,"error":1.05,"centsPerDollar":-1.17,"worst":-334,"feesPerRound":0.09}
+ROW {"what":"new, 2 cents wider","fastTraders":"all buy the leader","perRound":3.46,"error":3.01,"centsPerDollar":10.38,"worst":-140,"feesPerRound":0.15}
+ROW {"what":"new, 2 cents wider","fastTraders":"0% / 0s","perRound":69.3,"error":7.01,"centsPerDollar":62.72,"worst":-1157,"feesPerRound":1.85}
+ROW {"what":"new, 2 cents wider","fastTraders":"30% / 1s","perRound":41.12,"error":5.66,"centsPerDollar":56.14,"worst":-1591,"feesPerRound":1.21}
+ROW {"what":"new, 2 cents wider","fastTraders":"100% / 1s","perRound":0.01,"error":0.46,"centsPerDollar":0.27,"worst":-79,"feesPerRound":0.04}
+ROW {"what":"new, 2 cents wider","fastTraders":"100% / 2s","perRound":-0.31,"error":0.92,"centsPerDollar":-5.79,"worst":-316,"feesPerRound":0.07}
+LATE REPLAY END
+# the same without that error (the bot then looks too cautious, buyers of the leader gain)

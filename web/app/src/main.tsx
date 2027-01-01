@@ -150,7 +150,7 @@ function App() {
           {d.screen === "How it works" && onMarket && (
             <>
               <p>{D.market.rule}</p>
-              <p>{D.isEvent() ? D.eventNote : D.closingMessage}</p>
+              <p>{D.isEvent() ? D.eventNote : D.closingMessage()}</p>
               <p>{D.disclaimer}</p>
             </>
           )}

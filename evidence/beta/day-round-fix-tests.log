@@ -1,0 +1,48 @@
+upload 6.5M
+deploy exit 0
+2027-01-01T09:25:44.517Z error provisional confirm failed for 72633b7401ef: Error: confirm 72633b7401efe742d9a64348f8acf828b91bd86a73eaafd7dd167c373a051666: parent e2a50d8e69fd
+2027-01-01T09:25:44.811Z error provisional confirm failed for b4ea05aa0994: Error: confirm b4ea05aa0994acddfa0373091bfdf6fd56a6f95be1dbe84745cbfebe68bb1af3: parent 45af7ccb9ad4
+2027-01-01T09:25:44.812Z error settled debit exceeds the market allocation for alice by 4904000
+2027-01-01T09:25:44.812Z error DIAG SETTLED_DEBIT_EXCEEDS_ALLOCATION alice confirmed=15888000 synced=true alloc[a08d56=0,793e29=15888000] pend[45af7c:a08d56:c4508000:s0,6a6111:a08d56:c13524000:s0,0a2a07:a08d56:c4508000:s0] engine[a08d56=avail0,793e29=avail1208000] provOut[a08d56=22540000] provIn[793e29=21012000] {"fill":"b4ea05aa0994","market":"793e2901","debit":"-20792000","have":"5888000","got":"10000000"}
+2027-01-01T09:25:44.813Z error provisional confirm failed for 23ce880a626b: Error: confirm 23ce880a626b61364b9bd8e96a0afd853cd6b5dc5f6f7941da093650135cc117: parent 6a6111f02baf
+2027-01-01T09:25:44.813Z error settled debit exceeds the market allocation for alice by 5196000
+2027-01-01T09:25:44.814Z error DIAG SETTLED_DEBIT_EXCEEDS_ALLOCATION alice confirmed=-396000 synced=true alloc[a08d56=0,793e29=-396000] pend[6a6111:a08d56:c13524000:s0,0a2a07:a08d56:c4508000:s0,4a78b1:793e29:c26500000:s-50000000] engine[a08d56=avail0,793e29=avail37808000] provOut[a08d56=18032000] provIn[793e29=16504000] {"fill":"23ce880a626b","market":"793e2901","debit":"-4800000","have":"-396000","got":"0"}
+2027-01-01T09:25:44.821Z error provisional confirm failed for e875a1d069e8: Error: confirm e875a1d069e8f5c57ce3569a88fa316cc22e191db4767f56c3bd67ee8627e06a: parent b4ea05aa0994
+2027-01-01T09:25:44.821Z error provisional confirm failed for 394d18a372c4: Error: confirm 394d18a372c481a16f28767c3c52331b20bca2f66ca2966b3499ad13536f6bf5: parent b4ea05aa0994
+2027-01-01T09:25:45.474Z error provisional confirm failed for cd4629890bdb: Error: confirm cd4629890bdb562f55b0c63649916302c76cb154eeb97b0bd156cf4ef70d7804: parent e67e8782d130
+2027-01-01T09:25:46.554Z error provisional confirm failed for d68b376e25d2: Error: confirm d68b376e25d2fbb0728c634e9c0d551e7c4fd08cfdd4e2a3c178c79345c0cb37: parent 1bc57d2fd4e5
+2027-01-01T09:25:46.579Z error provisional confirm failed for df31970e4d81: Error: confirm df31970e4d81ea764267ae02753d8efce6f77d1ce13050f9fc7f9c6c2032c7a9: parent d68b376e25d2
+2027-01-01T09:25:46.826Z error provisional confirm failed for 9cff93083313: Error: confirm 9cff93083313a2caae90715e5211286977d575ddd041dd26bf2488a9d1eea462: parent 7a91defa327a
+2027-01-01T09:25:47.035Z error provisional confirm failed for 8c7985214970: Error: confirm 8c798521497047445f1137229c54d400ad8d70b12b4b3136432eec3cebe1339f: parent f7836ed478e2
+2027-01-01T09:25:47.035Z error settled debit exceeds the market allocation for alice by 1620000
+2027-01-01T09:25:47.035Z error DIAG SETTLED_DEBIT_EXCEEDS_ALLOCATION alice confirmed=3774000 synced=true alloc[793e29=3774000,a08d56=0] pend[f7836e:a08d56:c10600000:s-20000000,b67bca:a08d56:c5300000:s-10000000,aa481a:793e29:c9408000:s0,771283:793e29:c-5296000:s10000000] engine[a08d56=avail15900000,793e29=avail510000] provOut[] provIn[] {"fill":"8c7985214970","market":"793e2901","debit":"-5394000","have":"1792000","go
+2027-01-01T09:25:47.039Z error provisional confirm failed for 7f6817644585: Error: confirm 7f6817644585987550726338bafb6f2012183bdcb329dabcae1494ec51d8abb1: parent 7712839a00e5
+2027-01-01T09:25:47.039Z error provisional confirm failed for 7712839a00e5: Error: confirm 7712839a00e5fd193cd0eda07401ca5ffbdb2c8718a3944ed70e32c7159c7ea8: parent b67bca830cea
+2027-01-01T09:25:47.046Z error provisional confirm failed for 9b73f1a13a79: Error: confirm 9b73f1a13a79eb539ad43bf323964050169087e56aa08b646cfaf04404285ca0: parent 7712839a00e5
+2027-01-01T09:25:47.062Z error provisional confirm failed for 5a3579be8b48: Error: confirm 5a3579be8b489519beb5fa94a470efb1ff71d2d2fec79ae58581b5d9516b2b9e: parent 9b73f1a13a79
+2027-01-01T09:25:47.062Z error provisional confirm failed for 29ac814f347e: Error: confirm 29ac814f347ebc95df7126ff25632bb0bfa248952de13df1a5edbe80f86f5e2a: parent 7712839a00e5
+2027-01-01T09:25:47.081Z error provisional confirm failed for 678e3ee1ff8f: Error: confirm 678e3ee1ff8f4df92230b522cdb6eb6d2e320d4c289151aa056bbf54592deebb: parent 7712839a00e5
+2027-01-01T09:25:47.086Z error provisional confirm failed for 3b61a7c817b5: Error: confirm 3b61a7c817b5413da86f654a587667113802a9b686337a3707c6b22e6f213c60: parent 9b73f1a13a79
+2027-01-01T09:25:47.086Z error provisional confirm failed for da00c3b1cd1b: Error: confirm da00c3b1cd1b849a8bdd51e695788050b8d92ab1987e374ee899de1fe4c5e0ea: parent 9b73f1a13a79
+2027-01-01T09:25:47.087Z error provisional confirm failed for 2fe276184de1: Error: confirm 2fe276184de1fd63c97b2f6e27ec1796d1e9e3cf2d471863efbf5f18314620d3: parent 7f6817644585
+2027-01-01T09:25:47.091Z error provisional confirm failed for 6545b517f6e5: Error: confirm 6545b517f6e5dcc10a7ef9c7662222ed60a3dcfb463d9c5a55365bd66efa2f17: parent 9b73f1a13a79
+2027-01-01T09:25:47.134Z error provisional confirm failed for 556b495c4fa6: Error: confirm 556b495c4fa62f0b19b8ddb27ed6bdc1b752cba55c72f967e2bf51a64f3e410c: parent 7f6817644585
+2027-01-01T09:25:47.879Z error provisional confirm failed for 58a3dc1a0cc6: Error: confirm 58a3dc1a0cc654484858297af2c4508baf882b85cdeb2bd827aac03b3883197f: parent 27ea1cc38713
+2027-01-01T09:25:47.879Z error provisional confirm failed for 5330199d9c25: Error: confirm 5330199d9c252f7b7d9fdd36c1bc3e74797f9adfc7104035391c43a2dedde1a3: parent 27ea1cc38713
+2027-01-01T09:25:47.918Z error provisional confirm failed for c4432607fba2: Error: confirm c4432607fba2a1bb89fe9e7202613014922e14d07d839f014e20c1e80b459bd6: parent 5330199d9c25
+2027-01-01T09:25:47.952Z error provisional confirm failed for f8003620b6a1: Error: confirm f8003620b6a1d19eafa9db55821cce0570806cf180611d2215f910d9518a369e: parent 5330199d9c25
+2027-01-01T09:25:47.968Z error provisional confirm failed for 788e7d6b4b10: Error: confirm 788e7d6b4b10ed9ad3f8ec26c16281d64cc99e62715d2b1034f92064193f441b: parent 5330199d9c25
+2027-01-01T09:25:47.970Z error provisional confirm failed for 331da6a4190b: Error: confirm 331da6a4190bc56d82f431cac98b9d4d8c9af3b632be03351f6a9cd71c26c2a9: parent 5330199d9c25
+2027-01-01T09:25:47.986Z error provisional confirm failed for bf5e76a2bdeb: Error: confirm bf5e76a2bdebc1251559a4b1f5a0a17bb886a422860f9af7217bec2dd2edf28b: parent 331da6a4190b
+2027-01-01T09:25:48.128Z error provisional confirm failed for c7edd4f9a1eb: Error: confirm c7edd4f9a1eb2ac98c59f0f12fc5f6086e6ba80c22bcc086c29879734d1b0a2f: parent 727b85923a27
+     ✓ a transaction that FAILED on-chain is reported as failed after the watch window, and the sequence number is read again 3015ms
+ Test Files  58 passed (58)
+      Tests  626 passed (626)
+   Duration  68.38s (tests 92%, import 7%, transform 1%)
+2027-01-01T09:25:00.129Z warn start price of BTC not copied yet: Error: x
+2027-01-01T09:25:00.130Z warn start price of BTC not copied yet: Error: x
+ Test Files  5 passed (5)
+      Tests  44 passed (44)
+   Duration  10.40s (tests 84%, import 9%, transform 7%)
+VITEST_EXIT=0
+RESULT: PASS

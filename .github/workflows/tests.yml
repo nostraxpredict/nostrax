@@ -1,0 +1,51 @@
+# Runs on every change: layout, types, server tests, database tests, web page, contract tests. No keys are needed.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U test" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Code layout
+        run: npm run format:check
+      - name: Types
+        run: npm run build
+      - name: Server tests
+        run: npm test
+      - name: Database tests
+        run: npm run test:db
+        env:
+          TEST_DATABASE_URL: postgres://test:test@127.0.0.1:5432/test
+      - name: Web page
+        run: npm run web
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: cargo-${{ hashFiles('Cargo.lock') }}
+      - name: Contract tests
+        run: cargo test -p pm-exchange-v70 -p updown-oracle -p price-notebook --release

@@ -1,23 +1,42 @@
 import fs from 'node:fs';
-import { Engine, type Ev, type Effect, type EngineCfg } from './engine.js'; import { chainHash, enc, GENESIS, JournalCorrupt, parseJournal } from './journalText.js'; export { enc, dec, JournalCorrupt } from './journalText.js';
+import { Engine, type Ev, type Effect, type EngineCfg } from './engine.js';
+import { chainHash, enc, GENESIS, JournalCorrupt, parseJournal } from './journalText.js';
+export { enc, dec, JournalCorrupt } from './journalText.js';
 
 /** Append-only, fsync'd, hash-chained event journal (write-ahead log for the matching engine). */
 export class Journal {
-  private fd: number; private prev = GENESIS; private n = 0;
+  private fd: number;
+  private prev = GENESIS;
+  private n = 0;
   /** `noFsync` is for TESTS ONLY (a fuzz run appends thousands of events): production always fsyncs before acknowledging. */
-  constructor(readonly path: string, private readonly opts: { noFsync?: boolean } = {}) {
+  constructor(
+    readonly path: string,
+    private readonly opts: { noFsync?: boolean } = {},
+  ) {
     const existing = Journal.read(path, { repairTornTail: true });
-    this.n = existing.events.length; this.prev = existing.lastHash;
+    this.n = existing.events.length;
+    this.prev = existing.lastHash;
     this.fd = fs.openSync(path, 'a');
   }
-  get length() { return this.n; } /** number and fingerprint of the newest entry */ get last(): { entry: number; entryHash: string } { return { entry: this.n, entryHash: this.prev }; }
-  append(ev: Ev): number {
-    const body = enc(ev); const h = chainHash(this.prev, this.n + 1, body);
-    const line = `${this.n + 1}\t${this.prev}\t${h}\t${body}\n`;
-    fs.writeSync(this.fd, line); if (!this.opts.noFsync) fs.fsyncSync(this.fd);
-    this.prev = h; return ++this.n;
+  get length() {
+    return this.n;
   }
-  close() { fs.closeSync(this.fd); }
+  /** number and fingerprint of the newest entry */
+  get last(): { entry: number; entryHash: string } {
+    return { entry: this.n, entryHash: this.prev };
+  }
+  append(ev: Ev): number {
+    const body = enc(ev);
+    const h = chainHash(this.prev, this.n + 1, body);
+    const line = `${this.n + 1}\t${this.prev}\t${h}\t${body}\n`;
+    fs.writeSync(this.fd, line);
+    if (!this.opts.noFsync) fs.fsyncSync(this.fd);
+    this.prev = h;
+    return ++this.n;
+  }
+  close() {
+    fs.closeSync(this.fd);
+  }
 
   /** Reads and verifies the chain. A final line without a newline (crash mid-write) is dropped when repairTornTail is set;
    *  any other inconsistency throws JournalCorrupt (never silently skipped). */
@@ -26,26 +45,44 @@ export class Journal {
     let text = fs.readFileSync(path, 'utf8');
     if (text.length && !text.endsWith('\n')) {
       if (!opts.repairTornTail) throw new JournalCorrupt('torn last line');
-      const cut = text.lastIndexOf('\n') + 1; text = text.slice(0, cut); fs.writeFileSync(path, text); // drop the partial write
+      const cut = text.lastIndexOf('\n') + 1;
+      text = text.slice(0, cut);
+      fs.writeFileSync(path, text); // drop the partial write
     }
-    const { events, lastHash } = parseJournal(text); return { events, lastHash };
+    const { events, lastHash } = parseJournal(text);
+    return { events, lastHash };
   }
 }
 
 /** Write-ahead gateway: an event is durably journaled BEFORE it is applied, so a crash can never lose an accepted input. */
 export class Gateway {
-  private constructor(readonly engine: Engine, readonly journal: Journal) {}
-  static open(path: string, cfg: EngineCfg, onReplayFill?: (e: Effect[]) => void, opts: { noFsync?: boolean } = {}): Gateway {
-    const eng = new Engine(cfg); const { events } = Journal.read(path, { repairTornTail: true });
-    for (const ev of events) { const eff = eng.apply(ev); onReplayFill?.(eff); }
+  private constructor(
+    readonly engine: Engine,
+    readonly journal: Journal,
+  ) {}
+  static open(
+    path: string,
+    cfg: EngineCfg,
+    onReplayFill?: (e: Effect[]) => void,
+    opts: { noFsync?: boolean } = {},
+  ): Gateway {
+    const eng = new Engine(cfg);
+    const { events } = Journal.read(path, { repairTornTail: true });
+    for (const ev of events) {
+      const eff = eng.apply(ev);
+      onReplayFill?.(eff);
+    }
     return new Gateway(eng, new Journal(path, opts));
   }
   submit(ev: Ev): Effect[] {
     if (ev.ts < this.engine.now) throw new Error(`non-monotonic time ${ev.ts} < ${this.engine.now}`); // reject BEFORE journaling
-    this.journal.append(ev); return this.engine.apply(ev); }
+    this.journal.append(ev);
+    return this.engine.apply(ev);
+  }
 }
 export function replay(path: string, cfg: EngineCfg): { engine: Engine; effects: Effect[] } {
-  const eng = new Engine(cfg); const effects: Effect[] = [];
+  const eng = new Engine(cfg);
+  const effects: Effect[] = [];
   for (const ev of Journal.read(path).events) effects.push(...eng.apply(ev));
   return { engine: eng, effects };
 }

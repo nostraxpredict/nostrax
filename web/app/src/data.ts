@@ -54,7 +54,9 @@ export const modes = [tap, "Market", "Limit"],
   sides = ["Buy", "Sell"];
 export const disclaimer = "Test version. Simulated dollars, no real money.";
 export const steps = ["Create account", "Add $1,000 test money", "Ready"];
-export const closingMessage = "Trading closed for the last minute.";
+/** how long before the end new orders stop, in words; the server decides it */
+export const stopText = () => (closeLead === 60_000 ? "one minute" : `${Math.round(closeLead / 1000)} seconds`);
+export const closingMessage = () => `Trading closed for the last ${closeLead === 60_000 ? "minute" : stopText()}.`;
 export const feeLabel = "Max 1¢ per share";
 export const usernameHint = "3 to 20 letters, numbers or _";
 export const periods = ["Today", "This week", "All time"];
@@ -788,7 +790,9 @@ export async function validate(name: string) {
 const texts: Record<string, string> = {
   NAME_TAKEN: "Name taken. Try another username.",
   INSUFFICIENT_FUNDS: "Not enough balance.",
-  SOFT_CLOSE: closingMessage,
+  get SOFT_CLOSE() {
+    return closingMessage();
+  },
   BELOW_MIN_ORDER_VALUE: "The minimum order is $1.",
   RATE_LIMITED: "Too many requests. Please wait a moment.",
   CONGESTED: "Very busy right now. Please try again in a moment.",
@@ -939,7 +943,7 @@ export function viewRound(r: Round) {
         : closed
           ? isEvent() ? "Market finished" : "Round finished"
           : status === "CLOSING"
-            ? isEvent() ? "Trading has ended. Waiting for the result." : closingMessage
+            ? isEvent() ? "Trading has ended. Waiting for the result." : closingMessage()
             : live.delayed
               ? "Prices delayed"
               : "");

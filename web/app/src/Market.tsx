@@ -72,7 +72,7 @@ function Rules({ r }: { r: D.View }) {
   return (
     <section className="cryptoInfo">
       <Tabs tabs={["Rules", "Market context"] as const} value={tab} set={set} />
-      {tab === "Rules" ? <p>{D.market.rule}</p> : <p>{event ? D.eventNote : "The price of a side is its chance: 62¢ means about 62%. A winning share pays $1. New orders stop one minute before the end, the result follows about half a minute after it."} {D.disclaimer}</p>}
+      {tab === "Rules" ? <p>{D.market.rule}</p> : <p>{event ? D.eventNote : `The price of a side is its chance: 62¢ means about 62%. A winning share pays $1. New orders stop ${D.stopText()} before the end, the result follows about half a minute after it.`} {D.disclaimer}</p>}
       <div className="cryptoFacts">
         <div>
           <small>{event ? "Trading ends" : "Market window"}</small>

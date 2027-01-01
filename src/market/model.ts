@@ -6,61 +6,82 @@ export const PAYOUT_SCALE = 1_000_000;
 
 export const CATEGORIES = ['CRYPTO', 'SPORTS', 'CUSTOM', 'POLITICS'] as const;
 export const MARKET_TYPES = [
-  'CRYPTO_UP_DOWN', 'SPORTS_MONEYLINE', 'SPORTS_SPREADS', 'SPORTS_TOTALS', 'CUSTOM_BINARY', 'POLITICS_BINARY',
+  'CRYPTO_UP_DOWN',
+  'SPORTS_MONEYLINE',
+  'SPORTS_SPREADS',
+  'SPORTS_TOTALS',
+  'CUSTOM_BINARY',
+  'POLITICS_BINARY',
 ] as const;
 export type MarketType = (typeof MARKET_TYPES)[number];
 
-const isoMs = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/, 'must be canonical UTC ISO-8601 with ms');
+const isoMs = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/, 'must be canonical UTC ISO-8601 with ms');
 
 export const PayoutVector = z.array(z.number().int().min(0).max(PAYOUT_SCALE)).min(2);
 
-export const OutcomeSpec = z.object({
-  index: z.number().int().min(0),
-  label: z.string().min(1).max(120),
-  providerOutcomeId: z.string().optional(),
-  ref: z.record(z.string(), z.unknown()).optional(),
-}).strict();
+export const OutcomeSpec = z
+  .object({
+    index: z.number().int().min(0),
+    label: z.string().min(1).max(120),
+    providerOutcomeId: z.string().optional(),
+    ref: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict();
 
-export const TimingSpec = z.object({
-  publishedAt: isoMs.optional(),
-  opensAt: isoMs,
-  tradingCutoff: isoMs,
-  observationStart: isoMs.optional(),
-  observationEnd: isoMs.optional(),
-  /** If the event has not produced a result by this time the void payout applies. */
-  noResultDeadline: isoMs.optional(),
-}).strict();
+export const TimingSpec = z
+  .object({
+    publishedAt: isoMs.optional(),
+    opensAt: isoMs,
+    tradingCutoff: isoMs,
+    observationStart: isoMs.optional(),
+    observationEnd: isoMs.optional(),
+    /** If the event has not produced a result by this time the void payout applies. */
+    noResultDeadline: isoMs.optional(),
+  })
+  .strict();
 
-export const MarketSpec = z.object({
-  specVersion: z.literal(1),
-  provider: z.enum(['predict.fun', 'admin', 'polymarket']),
-  providerMarketId: z.string().min(1),
-  providerCategoryId: z.string().min(1),
-  providerCategorySlug: z.string().min(1),
-  category: z.enum(CATEGORIES),
-  marketType: z.enum(MARKET_TYPES),
-  question: z.string().min(3).max(500),
-  rulesText: z.string().min(20),
-  outcomes: z.array(OutcomeSpec).min(2).max(32),
-  voidPayout: PayoutVector,
-  timing: TimingSpec,
-  resolutionSource: z.object({ provider: z.string().min(1), config: z.record(z.string(), z.unknown()) }).strict(),
-  collateral: z.object({ asset: z.string().min(1) }).strict(),
-  details: z.record(z.string(), z.unknown()),
-  /** Known provider-side rule ambiguities. Their presence forces manual-review semantics at resolution. */
-  ruleFlags: z.array(z.string()),
-}).strict().superRefine((m, ctx) => {
-  const t = m.timing;
-  const bad = (msg: string, path: (string | number)[]) => ctx.addIssue({ code: 'custom', message: msg, path });
-  if (!(t.opensAt < t.tradingCutoff)) bad('opensAt must precede tradingCutoff', ['timing', 'opensAt']);
-  if (t.observationStart && !(t.tradingCutoff <= t.observationStart)) bad('trading must cease before the observation window', ['timing', 'tradingCutoff']);
-  if (t.observationStart && t.observationEnd && !(t.observationStart < t.observationEnd)) bad('observation window empty', ['timing', 'observationEnd']);
-  if (t.noResultDeadline && !(t.tradingCutoff < t.noResultDeadline)) bad('noResultDeadline must follow the cutoff', ['timing', 'noResultDeadline']);
-  m.outcomes.forEach((o, i) => { if (o.index !== i) bad('outcome indexes must be 0..n-1 in order', ['outcomes', i, 'index']); });
-  if (new Set(m.outcomes.map((o) => o.label)).size !== m.outcomes.length) bad('duplicate outcome labels', ['outcomes']);
-  if (m.voidPayout.length !== m.outcomes.length) bad('voidPayout length must equal outcome count', ['voidPayout']);
-  else if (m.voidPayout.reduce((a, b) => a + b, 0) !== PAYOUT_SCALE) bad('voidPayout must sum to PAYOUT_SCALE', ['voidPayout']);
-});
+export const MarketSpec = z
+  .object({
+    specVersion: z.literal(1),
+    provider: z.enum(['predict.fun', 'admin', 'polymarket']),
+    providerMarketId: z.string().min(1),
+    providerCategoryId: z.string().min(1),
+    providerCategorySlug: z.string().min(1),
+    category: z.enum(CATEGORIES),
+    marketType: z.enum(MARKET_TYPES),
+    question: z.string().min(3).max(500),
+    rulesText: z.string().min(20),
+    outcomes: z.array(OutcomeSpec).min(2).max(32),
+    voidPayout: PayoutVector,
+    timing: TimingSpec,
+    resolutionSource: z.object({ provider: z.string().min(1), config: z.record(z.string(), z.unknown()) }).strict(),
+    collateral: z.object({ asset: z.string().min(1) }).strict(),
+    details: z.record(z.string(), z.unknown()),
+    /** Known provider-side rule ambiguities. Their presence forces manual-review semantics at resolution. */
+    ruleFlags: z.array(z.string()),
+  })
+  .strict()
+  .superRefine((m, ctx) => {
+    const t = m.timing;
+    const bad = (msg: string, path: (string | number)[]) => ctx.addIssue({ code: 'custom', message: msg, path });
+    if (!(t.opensAt < t.tradingCutoff)) bad('opensAt must precede tradingCutoff', ['timing', 'opensAt']);
+    if (t.observationStart && !(t.tradingCutoff <= t.observationStart))
+      bad('trading must cease before the observation window', ['timing', 'tradingCutoff']);
+    if (t.observationStart && t.observationEnd && !(t.observationStart < t.observationEnd))
+      bad('observation window empty', ['timing', 'observationEnd']);
+    if (t.noResultDeadline && !(t.tradingCutoff < t.noResultDeadline))
+      bad('noResultDeadline must follow the cutoff', ['timing', 'noResultDeadline']);
+    m.outcomes.forEach((o, i) => {
+      if (o.index !== i) bad('outcome indexes must be 0..n-1 in order', ['outcomes', i, 'index']);
+    });
+    if (new Set(m.outcomes.map((o) => o.label)).size !== m.outcomes.length)
+      bad('duplicate outcome labels', ['outcomes']);
+    if (m.voidPayout.length !== m.outcomes.length) bad('voidPayout length must equal outcome count', ['voidPayout']);
+    else if (m.voidPayout.reduce((a, b) => a + b, 0) !== PAYOUT_SCALE)
+      bad('voidPayout must sum to PAYOUT_SCALE', ['voidPayout']);
+  });
 export type MarketSpec = z.infer<typeof MarketSpec>;
 
 export function validatePayoutVector(outcomeCount: number, v: readonly number[]): string | null {

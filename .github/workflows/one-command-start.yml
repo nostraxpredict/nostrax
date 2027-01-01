@@ -1,0 +1,29 @@
+# Does `docker compose up` really work from zero? Builds the image, lets it create its accounts and its contract on Stellar Testnet and waits until it answers.
+# Only when something of the start changes, or by hand: it needs the public Testnet, which is sometimes slow.
+name: One-command start
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [Dockerfile, docker-compose.yml, 'deploy/local/**', scripts/local-start.ts, .github/workflows/one-command-start.yml]
+permissions:
+  contents: read
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach
+      - name: Wait until Nostrax is ready
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:8080/api/health; then echo; exit 0; fi
+            sleep 10
+          done
+          exit 1
+      - name: Markets and contract of this copy
+        run: curl -fsS http://localhost:8080/api/config | head -c 1500
+      - name: Log
+        if: always()
+        run: docker compose logs --tail 60

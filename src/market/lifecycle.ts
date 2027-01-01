@@ -1,6 +1,13 @@
 export const STATUSES = [
-  'DRAFT', 'VALIDATED', 'OPEN', 'CLOSED', 'AWAITING_RESOLUTION', 'DISPUTED',
-  'RESOLVED', 'VOID', 'CANCELLED',
+  'DRAFT',
+  'VALIDATED',
+  'OPEN',
+  'CLOSED',
+  'AWAITING_RESOLUTION',
+  'DISPUTED',
+  'RESOLVED',
+  'VOID',
+  'CANCELLED',
 ] as const;
 export type MarketStatus = (typeof STATUSES)[number];
 
@@ -24,7 +31,10 @@ export function canTransition(from: MarketStatus, to: MarketStatus): boolean {
 }
 
 export class IllegalTransition extends Error {
-  constructor(readonly from: MarketStatus, readonly to: MarketStatus) {
+  constructor(
+    readonly from: MarketStatus,
+    readonly to: MarketStatus,
+  ) {
     super(`illegal market transition ${from} -> ${to}`);
   }
 }

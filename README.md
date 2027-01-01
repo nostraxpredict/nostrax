@@ -6,6 +6,33 @@ Will Bitcoin be higher in five minutes? Which coin does better, BTC or SOL? Who 
 
 **Run it yourself:** `docker compose up`, see [How to run](#how-to-run). No key, no account and no setting is needed.
 
+[![Tests](https://github.com/nostraxpredict/nostrax/actions/workflows/tests.yml/badge.svg)](https://github.com/nostraxpredict/nostrax/actions/workflows/tests.yml)
+
+## What is new here
+
+1. **A market on which coin does better.** BTC vs SOL compares two coins in percent, so the question works in rising, falling and flat markets.
+2. **The contract decides, not us.** At the end of a round the contract itself reads the prices of the [Reflector](https://reflector.network) oracle on Stellar and picks the winner. No key of ours can set or change the result of a crypto round, and anyone can trigger the decision.
+3. **You can check the exchange itself.** Orders are matched off-chain for speed, so every order gets a receipt signed by our server. After a round its whole record is public, and [/check.html](https://beta-app-production-cf44cd55.up.railway.app/check.html) runs the matching again in your own browser.
+4. **Rounds that cost nothing until somebody trades.** A series is registered once; its rounds exist by rule. That makes a new market every five minutes affordable on Stellar.
+
+## Who it is for
+
+People who follow crypto prices and want a quick, clear question instead of a trading terminal. They do not need to know what a wallet or a network fee is: email login, one tap to trade, and the result a few minutes later. Usual prediction markets often take days to settle and depend on somebody's judgement; here the rule of a crypto round is a formula.
+
+We have not measured demand yet: so far the trades come almost only from our bot and our own tests (see [What is simulated](#what-is-simulated-and-what-is-not)).
+
+## A short tour (one round takes five minutes)
+
+1. Open the [live page](https://beta-app-production-cf44cd55.up.railway.app) and log in with an email address. The account and the test dollars take about 30 seconds.
+2. Open **BTC vs SOL** or **BTC Up or Down**. If the round is about to end, wait for the next one.
+3. Tap an amount on one side. You can sell again right away, or wait for the result.
+4. After the round the payout is in your balance. Your portfolio shows the trade with its transaction on Stellar.
+5. Open [/check.html](https://beta-app-production-cf44cd55.up.railway.app/check.html) and check a finished round yourself.
+
+No login wanted? [Check it on Stellar Testnet](#check-it-on-stellar-testnet) lists the contract and real transactions.
+
+## Markets
+
 | Market | Question | Who decides |
 |---|---|---|
 | **BTC vs SOL**, 5 minutes | Which coin does better, in percent? | the contract, from the prices of the Reflector oracle |
@@ -14,29 +41,21 @@ Will Bitcoin be higher in five minutes? Which coin does better, BTC or SOL? Who 
 
 In the crypto markets a new round starts as soon as the last one ends. Exactly equal pays 50/50.
 
-## Who it is for
-
-People who follow crypto prices and want a quick, clear question instead of a trading terminal. Usual prediction markets take days to settle and depend on somebody's judgement. Here a crypto round lasts from five minutes to a day, the rule is a formula, and the result is decided by a contract that anyone can read.
-
-## What makes it different
+## How it protects you
 
 | | |
 |---|---|
-| **Relative question** | "Which one does better" works in rising, falling and flat markets. Up or down is there for those who prefer it simple. |
 | **No last-second price games** | The result compares two averages: the five minutes before the start and the five minutes before the end, over ten exchanges. One sudden price at the end changes little. |
-| **Decided on-chain by an oracle** | The contract itself reads the prices of the [Reflector](https://reflector.network) oracle on Stellar and picks the winner. We have no key that could set or change the result of such a round. Anyone can trigger the decision. |
-| **Real order book** | Buyers and sellers set the price. Orders are matched off-chain in memory and settled on Stellar in batches, usually within seconds. |
+| **Real order book** | Buyers and sellers set the price. Trades are settled on Stellar in batches, usually about 11 seconds later. |
 | **Shares are always backed** | One share of each side together is always worth exactly $1, and that dollar is held by the contract. |
 | **Limited trading key** | Your browser signs orders with a key that can only trade. Withdrawals need the wallet itself and can only go to that same wallet. |
-| **You can check us** | Every order gets a receipt signed by our server. After a round its full record is public, and [/check.html](https://beta-app-production-cf44cd55.up.railway.app/check.html) runs the matching again in your own browser. |
 | **Your money stays yours** | Deposit and withdraw on the portfolio page. Every move is signed by your own wallet; we can neither start nor stop a withdrawal. |
-| **Rounds without setup cost** | A series is registered once. Its rounds exist by rule, and nothing is stored on-chain until the first trade. |
 
 ## How a round works
 
 1. The next rounds are always open for viewing; the running one is open for trading.
 2. You buy one side, for example "BTC wins" or "Up". A price of 62¢ means the market gives it about a 62% chance. A winning share pays $1.
-3. New orders stop one minute before the end. On the contract the trade itself is usually settled within seconds.
+3. New orders stop 30 seconds before the end, so that every trade can still be settled in time. In our test with 466 trades in the last minute all were settled, the slowest after 23 seconds (`evidence/beta/stop-30s-1-testnet.log`).
 4. About half a minute after the end Reflector publishes its price. Then `finalize_round` is called, by our server or by anybody else: the contract reads the prices at the start and the end, picks the winner and stores the result.
 5. Winners are paid into their trading balance automatically.
 
@@ -68,9 +87,9 @@ Wait for `Nostrax is ready`, then open **http://localhost:8080**, press **Log in
 | Another port | `PORT=9000 docker compose up` (PowerShell: `$env:PORT=9000; docker compose up`) |
 | Environment variables | none are required. Optional: `PORT`. A server with the real login and all markets: `deploy/beta/README.md` |
 
-### Tests
+### Run the tests
 
-Needs Node.js 22 or newer; for the contracts also Rust with the `wasm32v1-none` target.
+They also run on GitHub after every change ([results](https://github.com/nostraxpredict/nostrax/actions)). On your computer: needs Node.js 22 or newer; for the contracts also Rust with the `wasm32v1-none` target.
 
 ```bash
 npm install && npm test                      # server, order book, price rule; no keys, no database
@@ -145,7 +164,7 @@ Live data without logging in: [`/api/rounds`](https://beta-app-production-cf44cd
 - **Not everything is decentralized.** The page, the order matching and the market-making bot run on our server.
 - **For sports and politics you trust us.** We read no oracle for these results. Our server takes them from an outside data service, checks them and records them with a key of ours, and the page of each market says so. The first real game (Magic vs. Hornets, 30 December) was decided and paid out completely, 639.62 of 639.62 test dollars (`evidence/beta/first-real-game-magic-hornets.log`). The contract refuses that key for every crypto round; we tried it on Testnet ([round used](https://stellar.expert/explorer/testnet/tx/e7e3a4d8391e03adbf72c2ad8a8d5c4ed45f9624cce88fe913748a24336afdc2), `evidence/beta/event-live-2-simulated-game.log`, game times simulated).
 - **Selling needs a buyer.** Most offers come from our bot. When a round is almost decided, nobody may want the losing side any more.
-- **Matching is off-chain on one server.** We cannot trade without your signed order, but we could refuse or delay orders. During an update the beta is offline for about one to two minutes and open limit orders are dropped. The receipts and the public record show afterwards whether the matching was right; they do not force us to accept an order.
+- **Matching is off-chain on one server.** We cannot trade without your signed order, but we could refuse or delay orders. During an update the beta is offline for about three minutes and open limit orders are dropped. The receipts and the public record show afterwards whether the matching was right; they do not force us to accept an order.
 - **A withdrawal takes about 45 seconds.** The contract waits 30 seconds, so that trades on their way can finish.
 - **The page shows two connected amounts.** Dollars in your wallet must be deposited before you can trade with them.
 - **Not audited.** Testnet only. This is a work in progress; no real money is involved.
@@ -154,7 +173,7 @@ Live data without logging in: [`/api/rounds`](https://beta-app-production-cf44cd
 
 | Test | Result |
 |---|---|
-| Server tests | 442 unit and 16 database tests pass |
+| Server tests | 442 unit and 18 database tests pass |
 | Contract tests | 104 + 2 + 6, all pass (main, oracle helper, notebook) |
 | The one-command start, from zero on an empty machine | twice from zero on an empty Linux server, each time sign-up, trade, withdrawal, deposit, payout and checker in a browser: 13 of 13 checks; after a restart the same account and money, 5 of 5 (`evidence/beta/local-copy-*.log`). That was the image of this `Dockerfile`; the `docker compose` file around it was only checked for errors, not run on Windows or Mac |
 | Trial with real accounts on Testnet, from sign-up to payout | BTC vs SOL: 39 of 39 checks (`evidence/beta/e2e-oracle-1.log`); BTC Up or Down: 40 of 40 (`evidence/beta/e2e-btc-updown-1.log`) |
