@@ -3439,6 +3439,7 @@
   padding: 14px 8px 0;
 }
 .ui .stageNav > button {
+  max-width: 100%; /* a long name is cut off, it must not cover the dots */
   display: flex;
   align-items: center;
   gap: 8px;

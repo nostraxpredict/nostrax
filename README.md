@@ -175,7 +175,7 @@ Live data without logging in: [`/api/rounds`](https://beta-app-production-cf44cd
 |---|---|
 | Server tests | 442 unit and 18 database tests pass |
 | Contract tests | 104 + 2 + 6, all pass (main, oracle helper, notebook) |
-| The one-command start, from zero on an empty machine | twice from zero on an empty Linux server, each time sign-up, trade, withdrawal, deposit, payout and checker in a browser: 13 of 13 checks; after a restart the same account and money, 5 of 5 (`evidence/beta/local-copy-*.log`). That was the image of this `Dockerfile`; the `docker compose` file around it was only checked for errors, not run on Windows or Mac |
+| The one-command start, from zero on an empty machine | twice from zero on an empty Linux server, each time sign-up, trade, withdrawal, deposit, payout and checker in a browser: 13 of 13 checks; after a restart the same account and money, 5 of 5 (`evidence/beta/local-copy-*.log`). That was the image of this `Dockerfile`; `docker compose up` itself runs from zero on a Linux machine of GitHub (workflow "One-command start", passed on 2027-01-01); not run on Windows or Mac |
 | Trial with real accounts on Testnet, from sign-up to payout | BTC vs SOL: 39 of 39 checks (`evidence/beta/e2e-oracle-1.log`); BTC Up or Down: 40 of 40 (`evidence/beta/e2e-btc-updown-1.log`) |
 | Attack test on Testnet with the real oracle (forced result, early closing, hidden prices) | 21 of 21, every attempt refused (`evidence/oracle/v70-live-2.log`) |
 | One hour with 5 automated traders | passed: every balance equals the blockchain (`evidence/beta/soak-oracle-1h.log`) |

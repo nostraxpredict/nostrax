@@ -189,7 +189,15 @@ if (process.env.GAME !== '1')
           (m, i, l) => l.findIndex((x) => (x.set?.key ?? x.key) === (m.set?.key ?? m.key)) === i,
         ) /* one card for each question or game */,
       n = offered.length,
-      quiet = process.env.NO_ROUND_BOT === '1' ? offered.filter((m) => m.kind !== 'event').length : 0;
+      // a market without any offer (the bot has no clear price to follow) shows none; a question counts when all its parts are empty
+      empty = new Set(
+        (await (await fetch(`${BASE}/api/cards?markets=${offered.map((m) => m.key).join()}`)).json()).cards
+          .filter((c) => !c.rounds[0]?.book?.asks.length && !c.rounds[0]?.book?.bids.length)
+          .map((c) => c.market),
+      ),
+      quiet = offered.filter((m) =>
+        m.kind !== 'event' ? process.env.NO_ROUND_BOT === '1' : !m.playing && empty.has(m.key),
+      ).length;
     /* a test copy without a market maker for the 5-minute rounds */ let g = false;
     /* games being played have a score instead of prices */ const tiles = () => p.locator('.market-tile:not(.playing)');
     for (let i = 0; i < 80 && !g; i++) {
@@ -198,7 +206,11 @@ if (process.env.GAME !== '1')
         (await tiles().evaluateAll((l) => l.map((x) => x.textContent))).filter((x) => /\d¢/.test(x)).length >=
         n - quiet; /* an almost decided round has offers for one side only */
     }
-    check('home: a card with prices for every market', g && (await tiles().count()) === n, `${n} markets`);
+    check(
+      'home: a card with prices for every market',
+      g && (await tiles().count()) === n && quiet <= 3,
+      `${n} markets, ${quiet} without any offer right now`,
+    );
     const cards = await tiles().allInnerTexts();
     check('home: a card for every market is there', cards.length === n);
     {
@@ -622,7 +634,10 @@ if (process.env.PREVIEW === '1') {
           /* no trading in the last minute of a round */ const o = q
             .locator('.openBet, .barBuy, .answers .odd:enabled')
             .first();
-          if (k === 'phone' && (await o.count())) await o.click();
+          if (k === 'phone') {
+            await o.waitFor({ timeout: 15000 }).catch(() => undefined);
+            if (await o.count()) await o.click();
+          }
           await sleep(600);
           check(`${k} ${n}: the buy panel is visible`, await q.locator('.trade-tabs').isVisible());
           if (k === 'phone' && (await q.locator('.sheet.show').count())) {
