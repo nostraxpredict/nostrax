@@ -661,9 +661,19 @@ if (process.env.PREVIEW === '1') {
   const own = errors.filter((x) => !/privy|walletconnect|favicon|Failed to load resource/i.test(x));
   {
     // a wrong address and a market that is over lead to the home page, with a word why
-    for (const [at, why] of [['/there-is-nothing', /does not exist/], ['/sports-1', /market is over/]]) {
+    for (const [at, why] of [
+      ['/there-is-nothing', /does not exist/],
+      ['/sports-1', /market is over/],
+    ]) {
       const q = await page({ width: 1280, height: 900 }, false, false, at);
-      const ok = await q.waitForFunction((x) => location.pathname === '/' && new RegExp(x).test(document.body.innerText), why.source, { timeout: 20_000 }).then(() => true, () => false);
+      const ok = await q
+        .waitForFunction((x) => location.pathname === '/' && new RegExp(x).test(document.body.innerText), why.source, {
+          timeout: 20_000,
+        })
+        .then(
+          () => true,
+          () => false,
+        );
       check(`address ${at}: the home page with the reason`, ok, q.url());
       await q.context().close();
     }
