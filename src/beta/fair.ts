@@ -58,6 +58,16 @@ export class RelVol {
     if (dt <= 60) this.v = this.v === null ? s : this.v * w + s * (1 - w);
     this.prev = { t: tS, x };
   }
+  /** Learns from the last ten minutes of closing prices, so that the market maker is back at once after a restart. `x(t)` = the same value as in update(), undefined where it is not known. */
+  static from(x: (tS: number) => number | undefined, nowS: number): RelVol {
+    const v = new RelVol(),
+      end = Math.floor(nowS) - 2;
+    for (let t = end - 600; t <= end; t += v.step) {
+      const y = x(t);
+      if (y !== undefined) v.update(t, y);
+    }
+    return v;
+  }
   get sigma(): number {
     return Math.max(this.floor, Math.sqrt(this.v ?? 0) || 0);
   }

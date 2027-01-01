@@ -182,6 +182,14 @@ export class BetaDb {
     );
   }
   // ---- rounds
+  /** several at once: at a start there are about a hundred, and one after the other took 20 seconds */
+  async openRounds(l: readonly { id: string; startS: number; endS: number }[]): Promise<void> {
+    if (!l.length) return;
+    await this.pool.query(
+      'INSERT INTO beta_rounds (round_id, start_s, end_s) SELECT * FROM unnest($1::text[], $2::bigint[], $3::bigint[]) ON CONFLICT DO NOTHING',
+      [l.map((r) => r.id), l.map((r) => r.startS), l.map((r) => r.endS)],
+    );
+  }
   async openRound(id: string, startS: number, endS: number): Promise<void> {
     await this.pool.query(
       'INSERT INTO beta_rounds (round_id, start_s, end_s) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING',
@@ -405,10 +413,24 @@ export class BetaDb {
     return (
       (
         await this.pool.query(
-          `UPDATE beta_fills b SET state=c.state FROM clob_fills c WHERE c.fill_id=b.fill_id AND b.state='PENDING' AND c.state IN ('SETTLED','FAILED')`,
+          `UPDATE beta_fills b SET state=c.state, tx=coalesce(b.tx, c.tx_hash) FROM clob_fills c WHERE c.fill_id=b.fill_id AND b.state='PENDING' AND c.state IN ('SETTLED','FAILED')`,
         )
       ).rowCount ?? 0
     );
+  }
+  /** settled trades of the last six days whose transaction we do not know (src/beta/links.ts) */
+  async missingLinks(): Promise<{ fillId: string; roundId: string; matchedMs: number }[]> {
+    return (
+      await this.pool.query(
+        `SELECT DISTINCT ON (fill_id) fill_id, round_id, matched_at FROM beta_fills WHERE state='SETTLED' AND tx IS NULL AND matched_at > now() - interval '6 days' ORDER BY fill_id LIMIT 500`,
+      )
+    ).rows.map((x) => ({ fillId: x.fill_id, roundId: x.round_id, matchedMs: new Date(x.matched_at).getTime() }));
+  }
+  async setLink(fillId: string, tx: string): Promise<void> {
+    await this.pool.query(`UPDATE beta_fills SET tx=$2 WHERE fill_id=$1 AND state='SETTLED' AND tx IS NULL`, [
+      fillId,
+      tx,
+    ]);
   }
   /** a market and all its trades, for the public record */
   async recordOf(id: string): Promise<{

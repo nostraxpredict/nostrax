@@ -9,8 +9,8 @@ export const GENESIS = '0'.repeat(64);
 export const chainHash = (prev: string, n: number, body: string): string =>
   createHash('sha256').update(`${prev}|${n}|${body}`).digest('hex');
 export class JournalCorrupt extends Error {}
-/** Reads and verifies complete lines; any inconsistency throws JournalCorrupt (never silently skipped). */
-export function parseJournal(text: string): { events: Ev[]; hashes: string[]; lastHash: string } {
+/** Reads and verifies complete lines; any inconsistency throws JournalCorrupt (never silently skipped). The fingerprints of ALL entries are checked; the first `skip` entries are left out of `events`. */
+export function parseJournal(text: string, skip = 0): { events: Ev[]; hashes: string[]; lastHash: string } {
   const events: Ev[] = [],
     hashes: string[] = [];
   let prev = GENESIS,
@@ -22,7 +22,7 @@ export function parseJournal(text: string): { events: Ev[]; hashes: string[]; la
     n++;
     if (Number(ns) !== n || p !== prev || chainHash(prev, n, body) !== h)
       throw new JournalCorrupt(`journal chain broken at entry ${n}`);
-    events.push(dec<Ev>(body));
+    if (n > skip) events.push(dec<Ev>(body));
     hashes.push(h!);
     prev = h!;
   }

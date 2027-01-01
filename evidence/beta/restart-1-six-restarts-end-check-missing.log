@@ -1,0 +1,55 @@
+First complete run, real Stellar Testnet, private copy: 6 restarts good; the final balance check did NOT run (the test itself was slowed down by the request limit).
+RL server: 2027-01-01T15:27:41.551Z info started: {"requeued":0,"foundSettled":0,"fills":0,"live":0,"repaired":0,"settled":0,"failed":0,"keptOrders":0,"droppedOrders":22,"unfundedOrders":0,"quarantined":0,"locks":0}
+RL server: 2027-01-01T15:27:41.567Z info start took 7571ms: lock=56ms database=72ms accounts=645ms events=0ms orders and balances=2896ms rest=15ms [records=467ms queue=4ms balances=2352ms]
+RL 4 people with test dollars
+RL server: 2027-01-01T15:28:41.388Z info started: {"requeued":0,"foundSettled":0,"fills":2,"live":0,"repaired":0,"settled":2,"failed":0,"keptOrders":21,"droppedOrders":0,"unfundedOrders":0,"quarantined":0,"locks":0}
+RL server: 2027-01-01T15:28:41.403Z info start took 6924ms: lock=12ms database=24ms accounts=585ms events=0ms orders and balances=3289ms rest=13ms [records=57ms queue=11ms balances=3167ms]
+RL PASS restart 1 (SIGTERM): the server is back {"seconds":10.931,"stopping":3.887}
+RL PASS restart 1: the page stayed open {"page":54,"pages":54}
+RL PASS restart 1: every waiting order is still there {"wanted":21,"lost":[]}
+RL PASS restart 1: nothing came back, grew or appeared []
+RL orders are accepted again after 11.424 s
+RL server: 2027-01-01T15:28:54.674Z info started: {"requeued":3,"foundSettled":1,"fills":6,"live":3,"repaired":0,"settled":3,"failed":0,"keptOrders":47,"droppedOrders":6,"unfundedOrders":0,"quarantined":3,"locks":0}
+RL server: 2027-01-01T15:28:54.684Z info start took 7195ms: lock=14ms database=33ms accounts=611ms events=0ms orders and balances=3444ms rest=9ms [records=98ms queue=610ms balances=2650ms]
+RL PASS restart 2 (SIGKILL): the server is back {"seconds":7.399,"stopping":0.072}
+RL PASS restart 2: the page stayed open {"page":36,"pages":36}
+RL PASS restart 2: every waiting order is still there {"wanted":47,"lost":[]}
+RL PASS restart 2: nothing came back, grew or appeared []
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL orders are accepted again after 18.897 s
+RL server: 2027-01-01T15:29:20.283Z info started: {"requeued":0,"foundSettled":0,"fills":6,"live":0,"repaired":0,"settled":6,"failed":0,"keptOrders":75,"droppedOrders":0,"unfundedOrders":0,"quarantined":0,"locks":0}
+RL server: 2027-01-01T15:29:20.297Z info start took 7625ms: lock=33ms database=28ms accounts=629ms events=0ms orders and balances=3160ms rest=12ms [records=85ms queue=4ms balances=3010ms]
+RL PASS restart 3 (SIGTERM): the server is back {"seconds":8.092,"stopping":0.391}
+RL PASS restart 3: the page stayed open {"page":40,"pages":40}
+RL PASS restart 3: every waiting order is still there {"wanted":71,"lost":[]}
+RL PASS restart 3: nothing came back, grew or appeared []
+RL orders are accepted again after 8.602 s
+RL server: 2027-01-01T15:29:33.955Z info started: {"requeued":0,"foundSettled":0,"fills":6,"live":0,"repaired":0,"settled":6,"failed":0,"keptOrders":107,"droppedOrders":6,"unfundedOrders":0,"quarantined":0,"locks":0}
+RL server: 2027-01-01T15:29:33.965Z info start took 6599ms: lock=19ms database=27ms accounts=597ms events=0ms orders and balances=2872ms rest=9ms [records=141ms queue=3ms balances=2663ms]
+RL PASS restart 4 (SIGKILL): the server is back {"seconds":6.75,"stopping":0.065}
+RL PASS restart 4: the page stayed open {"page":34,"pages":34}
+RL PASS restart 4: every waiting order is still there {"wanted":99,"lost":[]}
+RL PASS restart 4: nothing came back, grew or appeared []
+RL orders are accepted again after 7.14 s
+RL server: 2027-01-01T15:29:45.359Z info started: {"requeued":0,"foundSettled":0,"fills":6,"live":0,"repaired":0,"settled":6,"failed":0,"keptOrders":126,"droppedOrders":0,"unfundedOrders":0,"quarantined":0,"locks":0}
+RL server: 2027-01-01T15:29:45.372Z info start took 6457ms: lock=18ms database=33ms accounts=565ms events=0ms orders and balances=2896ms rest=11ms [records=106ms queue=3ms balances=2690ms]
+RL PASS restart 5 (SIGTERM): the server is back {"seconds":6.707,"stopping":0.186}
+RL PASS restart 5: the page stayed open {"page":34,"pages":34}
+RL PASS restart 5: every waiting order is still there {"wanted":116,"lost":[]}
+RL PASS restart 5: nothing came back, grew or appeared []
+RL orders are accepted again after 7.227 s
+RL server: 2027-01-01T15:29:56.949Z info started: {"requeued":0,"foundSettled":0,"fills":6,"live":0,"repaired":0,"settled":6,"failed":0,"keptOrders":135,"droppedOrders":4,"unfundedOrders":0,"quarantined":0,"locks":0}
+RL server: 2027-01-01T15:29:56.957Z info start took 5978ms: lock=13ms database=29ms accounts=603ms events=1ms orders and balances=2744ms rest=8ms [records=107ms queue=4ms balances=2560ms]
+RL PASS restart 6 (SIGKILL): the server is back {"seconds":6.049,"stopping":0.048}
+RL PASS restart 6: the page stayed open {"page":31,"pages":31}
+RL PASS restart 6: every waiting order is still there {"wanted":125,"lost":[]}
+RL PASS restart 6: nothing came back, grew or appeared []
+RL orders are accepted again after 6.505 s
+ApiError: too many requests, please slow down
+SCRIPT_EXIT=1 RUN=1798817188

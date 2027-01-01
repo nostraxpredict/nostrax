@@ -188,6 +188,7 @@ export class BetaApp {
       provisional: { maxDepth: 4, maxExposure: 5_000_000_000n, maxPendingPerUser: 200, maxChildren: 6 },
       onMatched: (f, ds, m) => this.matched(f, ds, m),
       takerHoldMs: (id) => this.holdMs(id),
+      dropOnRestart: (id) => this.own.has(id),
       ...(c.sleep ? { sleep: c.sleep } : {}),
     });
     this.svc.subscribe((e) => {
@@ -458,6 +459,7 @@ export class BetaApp {
   }
   /** one point every 2 seconds (longer rounds: 300 points per round); a finished round is stored once, a long one also on the way */
   point(): void {
+    if (!this.chartsReady) return;
     const t = Math.floor(this.now() / 1000),
       running = new Set<string>();
     for (const m of this.c.markets) {
@@ -581,6 +583,10 @@ export class BetaApp {
     this.idOf.set(address, accountId);
     return k;
   }
+  /** times of the parts of start() */
+  readonly laps: string[] = [];
+  /** our own market makers: they quote afresh after a restart, everybody else's orders are kept */
+  private readonly own = new Set<string>();
   addUser(a: BetaAccount): string {
     return this.addAccount(`u${a.userId}`, a.address, a.tradingKey);
   }
@@ -588,6 +594,7 @@ export class BetaApp {
     return this.api.get(accountId);
   }
   // ---- rounds
+  private opened: Round[] = [];
   private openRound(r: Round): void {
     if (this.rounds.has(r.id)) return;
     unpack(path.join(this.c.journalDir, `${r.id}.jsonl`));
@@ -602,7 +609,8 @@ export class BetaApp {
       makerFeeBps: 0,
       journalPath: path.join(this.c.journalDir, `${r.id}.jsonl`),
     });
-    this.write(() => this.c.db.openRound(r.id, r.startS, r.endS));
+    if (this.live) this.write(() => this.c.db.openRound(r.id, r.startS, r.endS));
+    else this.opened.push(r); // written together by start()
     if (this.live) this.emit({ type: 'round', round: r });
   }
   private ensure(): void {
@@ -877,7 +885,16 @@ export class BetaApp {
   // ---- life
   /** Order matters: accounts, markets (journals), queue, service, then submitting may start. */
   async start(accounts: { id: string; address: string; tradingKey: string }[], bg = true): Promise<unknown> {
-    for (const a of accounts) this.addAccount(a.id, a.address, a.tradingKey);
+    for (const a of accounts) {
+      this.own.add(a.id);
+      this.addAccount(a.id, a.address, a.tradingKey);
+    }
+    const t0 = Date.now();
+    let at = t0;
+    const lap = (n: string) => {
+      this.laps.push(`${n}=${Date.now() - at}ms`);
+      at = Date.now();
+    };
     for (const u of await this.c.db.readyAccounts()) this.addUser(u);
     const old = (
       await this.c.pool.query(`SELECT DISTINCT market_id FROM clob_fills WHERE state NOT IN ('SETTLED','FAILED')`)
@@ -898,25 +915,25 @@ export class BetaApp {
         if (old.includes(r.id)) this.openRound(r);
       }
     this.ensure();
+    const opened = this.opened;
+    this.opened = [];
+    this.write(() => this.c.db.openRounds(opened));
+    lap('records');
     const q = await this.disp.recover({ deferPump: true });
+    lap('queue');
     const rep = await this.svc.recover();
+    lap('balances');
     await this.flush();
+    lap('writes');
     await this.c.db.repairFillStates();
     for (const x of (await this.c.pool.query(`SELECT fill_id, round_id FROM beta_fills WHERE state='FAILED'`)).rows)
       this.uncount(x.fill_id, x.round_id);
+    lap('repair');
     this.live = true;
     this.disp.start();
     this.disp.resume();
-    for (const m of this.c.markets) {
-      const id = this.current(m).id,
-        old0 = await this.c.db.chart(id);
-      if (old0.length) this.charts.set(id, old0 as never);
-    }
-    for (const e of this.events.values())
-      if (this.rounds.has(e.id)) {
-        const old0 = await this.c.db.chart(e.id);
-        if (old0.length) this.charts.set(e.id, old0 as never);
-      }
+    const charts = this.loadCharts();
+    if (!bg) await charts;
     if (bg) {
       const every = (ms: number, f: () => unknown) =>
         this.timers.push(
@@ -936,6 +953,7 @@ export class BetaApp {
       });
       every(3000, () => this.finish());
       every(20_000, () => this.keepStarts());
+      every(5000, () => this.svc.checkpoint(3000, 1)); // after a crash, too, only the newest part has to be replayed
       void this.keepStarts();
       every(5000, () => this.history());
       every(60_000, () => {
@@ -947,6 +965,27 @@ export class BetaApp {
     }
     return { ...q, ...rep };
   }
+  private chartsReady = false;
+  /** the charts of the running markets, after trading is open again; until then no point is added, so that a stored chart is never replaced by a short one */
+  private async loadCharts(): Promise<void> {
+    const ids = [
+      ...this.c.markets.map((m) => this.current(m).id),
+      ...[...this.events.keys()].filter((id) => this.rounds.has(id)),
+    ];
+    const one = async () => {
+      for (let id = ids.pop(); id; id = ids.pop())
+        for (let k = 0; ; k++)
+          try {
+            const old = await this.c.db.chart(id);
+            if (old.length) this.charts.set(id, old as never);
+            break;
+          } catch {
+            await new Promise((r) => setTimeout(r, Math.min(500 * 2 ** k, 10_000)));
+          }
+    };
+    await Promise.all([one(), one(), one(), one()]);
+    this.chartsReady = true;
+  }
   stepRounds(): void {
     this.ensure();
     this.svc.tick();
@@ -955,8 +994,14 @@ export class BetaApp {
     for (const t of this.timers) clearInterval(t);
     this.runner.stop();
     this.svc.haltAll('restart');
-    for (let i = 0; i < 40 && this.disp.totalBacklog() > 0; i++) await new Promise((r) => setTimeout(r, 500));
+    // trades on their way: most are through in this time; the others are taken up again by the next start (recover)
+    for (let i = 0; i < 60 && this.disp.totalBacklog() > 0; i++) await new Promise((r) => setTimeout(r, 100));
     this.disp.stop();
+    try {
+      this.svc.checkpoint(1);
+    } catch (e) {
+      this.alarm(`state not saved, the next start takes longer: ${String((e as Error).message)}`);
+    }
     for (const [id, c] of this.charts) this.write(() => this.c.db.saveChart(id, c));
     await this.flush();
   }

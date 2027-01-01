@@ -1,0 +1,202 @@
+Booting VM for replica 1
+ok   home: a card with prices for every market 48 markets, 1 without any offer right now
+ok   home: a card for every market is there
+ok   carousel: several markets, one in view 8 slides
+ok   carousel: moves on by itself
+ok   carousel: waits while the mouse is on it
+ok   carousel: dot 1 shows its market with a chart {"over":0,"wide":0,"line":2,"title":"Will China invade Taiwan by December 31, 2027?","foot":"$0 VolEnds Jan 1, 4:59 AM"}
+ok   carousel: dot 2 shows its market with a chart {"over":0,"wide":0,"line":2,"title":"Al Nassr Saudi Club vs. Al Hilal Saudi Club","foot":"$0 Vol● Live · 1H · Odds before the game · Trading closed at the start"}
+ok   carousel: dot 3 shows its market with a chart {"over":0,"wide":0,"line":2,"title":"BTC vs SOL","foot":"$0 VolReflector decides · 2:04"}
+ok   carousel: dot 4 shows its market with a chart {"over":0,"wide":0,"line":4,"title":"US-Iran effective ceasefire continues through...?","foot":"$0 VolEnds Mar 1, 4:59 AM"}
+ok   carousel: dot 5 shows its market with a chart {"over":0,"wide":0,"line":2,"title":"Leeds United FC vs. Everton FC","foot":"$0 VolStarts in 3h 7m"}
+ok   carousel: dot 6 shows its market with a chart {"over":0,"wide":0,"line":1,"title":"BTC Up or Down","foot":"$0 VolReflector decides · 2:00"}
+ok   carousel: dot 7 shows its market with a chart {"over":0,"wide":0,"line":4,"title":"US-Cuba effective ceasefire continues through...?","foot":"$0 VolEnds Mar 1, 4:59 AM"}
+ok   carousel: dot 8 shows its market with a chart {"over":0,"wide":0,"line":2,"title":"Spurs vs. Wizards","foot":"$0 VolStarts in 5h 6m"}
+ok   carousel: after the last one comes the first
+ok   carousel: before the first one comes the last
+ok   carousel: stays where the user left it
+ok   a text field has no yellow border while typing none rgb(90, 90, 90) 0px 0px 0px 1px
+ok   no yellow ring on anything reached with the keyboard none rgb(138, 138, 138)
+ok   home: hot topics and games beside it
+ok   home: the clock runs
+ok   home: a side opens its market with that side chosen
+ok   home: back returns to the cards
+ok   home: the card itself opens its market
+ok   home: the logo leads home
+ok   home: back from the leaderboard leads home
+ok   page Cryptocurrency
+ok   page Sports
+ok   page Politics
+ok   search finds a market
+ok   and opens it
+ok   watchlist keeps a bookmark
+ok   home: explanation names both ways of deciding
+ok   home: fits on a phone width 390
+ok   carousel: nothing sticks out on a phone 0 cards
+ok   home: fits on a tablet width 820
+ok   carousel: nothing sticks out on a tablet 0 cards
+ok   cards: a question shows its two most likely answers [[74,68],[89,86],[11,8],[37,24],[49,29],[42,26],[21,17],[78,32],[86,11],[18,8],[26,13],[41,24],[49,7],[30,8]]
+ok   cards: small 164 to 165 high
+ok   cards: nothing sticks out
+ok   dates: the buttons say only Yes and No Yes / No
+ok   dates: the mouse shows the price, the button keeps its size 75.5¢
+ok   dates: the same for No 28.5¢
+ok   dates: a click on No chooses No
+ok   question: every answer has its row with both prices 5 answers
+ok   question: the chart has a line for each answer, four at most 4 lines
+ok   question: the mouse shows all chances at that time
+ok   question: one hour can be chosen
+ok   question: another answer is chosen without leaving the page February 28, 2027
+ok   question: fits on a phone
+ok   question on a phone: a tap on No opens the sheet with No
+ok   question on a phone: a tap beside it closes the sheet
+91 sports and politics markets, 10 looked at
+ok   phone btc fits width 390
+ok   desk btc fits width 1280
+ok   desk btc: the buy panel is visible
+ok   phone btc: the buy panel is visible
+ok   phone btc: the sheet stands on the lower edge 551 to 844
+ok   desk btc-sol fits width 1280
+ok   desk btc-sol: the buy panel is visible
+ok   phone btc-sol fits width 390
+ok   desk leaderboard fits width 1280
+ok   desk portfolio fits width 1280
+ok   desk sportspage fits width 1280
+ok   desk sportspage: the buy panel is visible
+ok   desk sportspage: the data source is not named
+ok   desk politics-985546 fits width 1280
+ok   desk politics-985546: the buy panel is visible
+ok   desk politics-985546: the data source is not named
+ok   desk politics-088504 fits width 1280
+ok   desk politics-088504: the buy panel is visible
+ok   desk politics-088504: the data source is not named
+ok   desk sports-034589 fits width 1280
+ok   desk sports-034589: the buy panel is visible
+ok   desk sports-034589: the data source is not named
+ok   desk sports-603981 fits width 1280
+ok   desk sports-603981: the buy panel is visible
+ok   desk sports-603981: the data source is not named
+ok   desk sports-973133 fits width 1280
+ok   desk sports-973133: the buy panel is visible
+ok   desk sports-973133: the data source is not named
+ok   desk sports-973112 fits width 1280
+ok   desk sports-973112: the buy panel is visible
+ok   desk sports-973112: the data source is not named
+ok   desk sports-040899 fits width 1280
+ok   desk sports-040899: the buy panel is visible
+ok   desk sports-040899: the data source is not named
+ok   desk sports-908837 fits width 1280
+ok   desk sports-908837: the buy panel is visible
+ok   desk sports-908837: the data source is not named
+ok   desk playing-Yes-No fits width 1280
+ok   desk playing-Yes-No: shows where the game stands Testnet
+/
+How it works
+Log in
+Trending
+Cryptocurrency
+Sports
+Politics
+More
+‹ Sports · Soccer
+Al Nassr Saudi Club vs. Al Hilal Saudi Club
+Trading ended when the match started, Jan 1, 4:30 PM
+Will Al Na
+ok   desk playing-Yes-No: the data source is not named
+ok   desk playing-Al Hilal Saudi Club -1.5-Al Nassr Saudi Club +1.5 fits width 1280
+ok   desk playing-Al Hilal Saudi Club -1.5-Al Nassr Saudi Club +1.5: shows where the game stands Testnet
+/
+How it works
+Log in
+Trending
+Cryptocurrency
+Sports
+Politics
+More
+●
+All games
+Game markets
+Leeds United FC vs. Everton FC
+SAS – WAS
+DAL – HOU
+ORL – DET
+BOS – Jazz
+PHI – MIL
+TEX – WF
+BYU – GEO
+ok   desk playing-Al Hilal Saudi Club -1.5-Al Nassr Saudi Club +1.5: the data source is not named
+ok   phone btc-sol: the buy panel is visible
+ok   phone btc-sol: the sheet stands on the lower edge 551 to 844
+ok   phone leaderboard fits width 390
+ok   phone portfolio fits width 390
+ok   phone sportspage fits width 390
+ok   phone sportspage: the buy panel is visible
+ok   phone sportspage: the sheet stands on the lower edge 551 to 844
+ok   phone sportspage: the data source is not named
+ok   phone politics-985546 fits width 390
+ok   phone politics-985546: the buy panel is visible
+ok   phone politics-985546: the sheet stands on the lower edge 551 to 844
+ok   phone politics-985546: the data source is not named
+ok   phone politics-088504 fits width 390
+ok   phone politics-088504: the buy panel is visible
+ok   phone politics-088504: the sheet stands on the lower edge 551 to 844
+ok   phone politics-088504: the data source is not named
+ok   phone sports-034589 fits width 390
+ok   phone sports-034589: the buy panel is visible
+ok   phone sports-034589: the sheet stands on the lower edge 495 to 844
+ok   phone sports-034589: the data source is not named
+ok   phone sports-603981 fits width 390
+ok   phone sports-603981: the buy panel is visible
+ok   phone sports-603981: the sheet stands on the lower edge 551 to 844
+ok   phone sports-603981: the data source is not named
+ok   phone sports-973133 fits width 390
+ok   phone sports-973133: the buy panel is visible
+ok   phone sports-973133: the sheet stands on the lower edge 531 to 844
+ok   phone sports-973133: the data source is not named
+ok   phone sports-973112 fits width 390
+ok   phone sports-973112: the buy panel is visible
+ok   phone sports-973112: the sheet stands on the lower edge 551 to 844
+ok   phone sports-973112: the data source is not named
+ok   phone sports-040899 fits width 390
+ok   phone sports-040899: the buy panel is visible
+ok   phone sports-040899: the sheet stands on the lower edge 551 to 844
+ok   phone sports-040899: the data source is not named
+ok   phone sports-908837 fits width 390
+ok   phone sports-908837: the buy panel is visible
+ok   phone sports-908837: the sheet stands on the lower edge 551 to 844
+ok   phone sports-908837: the data source is not named
+ok   phone playing-Yes-No fits width 390
+ok   phone playing-Yes-No: shows where the game stands /
+Log in
+Trending
+Cryptocurrency
+Sports
+Politics
+More
+‹ Sports · Soccer
+Al Nassr Saudi Club vs. Al Hilal Saudi Club
+Trading ended when the match started, Jan 1, 4:30 PM
+Will Al Nassr Saudi Club win on
+ok   phone playing-Yes-No: the data source is not named
+ok   phone playing-Al Hilal Saudi Club -1.5-Al Nassr Saudi Club +1.5 fits width 390
+ok   phone playing-Al Hilal Saudi Club -1.5-Al Nassr Saudi Club +1.5: shows where the game stands /
+Log in
+Trending
+Cryptocurrency
+Sports
+Politics
+More
+Sports　·　Saudi Professional League
+Al Nassr Saudi Club vs. Al Hilal Saudi Club
+AHS
+Al Hilal Saudi Club
+ANS
+Al Nassr Saudi Club
+0 – 0
+● Live · 1H
+T
+ok   phone playing-Al Hilal Saudi Club -1.5-Al Nassr Saudi Club +1.5: the data source is not named
+ok   address /there-is-nothing: the home page with the reason https://beta-app-production-cf44cd55.up.railway.app/
+ok   address /sports-1: the home page with the reason https://beta-app-production-cf44cd55.up.railway.app/
+ok   no errors inside the page
+PAGE TEST END: 143 ok, 0 failed (PREVIEW, home page only)

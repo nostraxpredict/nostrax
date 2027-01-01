@@ -53,7 +53,7 @@ describe('WP6: crash + restart recovery (journals + durable settlement table + l
   it('DEEP with crashes 1..25', async () => {
     await fuzz(DEEP_CRASH, range(1, 25), 0.12);
   }, 240_000);
-  it('a crash with a live fill keeps the digest, quarantines the account, drops resting orders and blocks new orders until the fill settles', async () => {
+  it('a crash with a live fill keeps the digest, quarantines the account and blocks new orders until the fill settles', async () => {
     const ops: Op[] = [
       { k: 'submit', who: 'a1', mkt: 0, outcome: 0, side: 1, price: 500000, qty: 2, tif: 'GTC' },
       { k: 'submit', who: 'a2', mkt: 0, outcome: 0, side: 0, price: 500000, qty: 2, tif: 'IOC' },

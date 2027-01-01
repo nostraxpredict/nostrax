@@ -1,0 +1,77 @@
+Run with the version to install: 35 of 35.
+RL server: 2027-01-01T17:05:30.099Z info started: {"requeued":0,"foundSettled":0,"fills":0,"live":0,"repaired":0,"settled":0,"failed":0,"keptOrders":0,"droppedOrders":26,"unfundedOrders":0,"quarantined":0,"locks":0}
+RL server: 2027-01-01T17:05:30.112Z info start took 4686ms: lock=51ms database=76ms accounts=1196ms events=0ms orders and balances=1899ms rest=11ms records=479ms queue=10ms balances=1361ms writes=0ms repair=17ms
+RL server: 2027-01-01T17:06:30.118Z info STATUS lag=377ms/96ms mem=268MB disk=105/4838MB rounds=13 fills=0 settled=0 failed=0 unsettled=0 paidRounds=9 alarms=0 minutes=30s/10ex/0err net=provider only bots=[{"m":"btc-sol","quoting":true,"reason":"","sigma":0.00004999302362602021,"placed":501,"refused":0,"cancelled":492,"pulled":0},{"m":"btc","quoting
+RL account setup again: the account setup was interrupted, please try again
+RL server: 2027-01-01T17:07:30.118Z info STATUS lag=195ms/79ms mem=238MB disk=103/4838MB rounds=13 fills=0 settled=0 failed=0 unsettled=0 paidRounds=9 alarms=0 minutes=30s/10ex/0err net=provider only bots=[{"m":"btc-sol","quoting":true,"reason":"","sigma":0.000051808816459657006,"placed":904,"refused":0,"cancelled":895,"pulled":0},{"m":"btc","quotin
+RL 4 people with test dollars
+RL server: 2027-01-01T17:08:30.118Z info STATUS lag=146ms/70ms mem=246MB disk=104/4838MB rounds=13 fills=0 settled=0 failed=0 unsettled=0 paidRounds=9 alarms=0 minutes=30s/10ex/0err net=provider only bots=[{"m":"btc-sol","quoting":true,"reason":"","sigma":0.0000503032759893906,"placed":1321,"refused":0,"cancelled":1312,"pulled":0},{"m":"btc","quotin
+RL server: 2027-01-01T17:09:04.336Z info started: {"requeued":10,"foundSettled":5,"fills":17,"live":10,"repaired":0,"settled":7,"failed":0,"keptOrders":13,"droppedOrders":0,"unfundedOrders":0,"quarantined":6,"locks":0}
+RL server: 2027-01-01T17:09:04.348Z info start took 7646ms: lock=14ms database=28ms accounts=1161ms events=0ms orders and balances=4693ms rest=11ms records=142ms queue=2923ms balances=1517ms writes=51ms repair=12ms
+RL PASS restart 1 (SIGTERM): the server is back {"seconds":14.124,"stopping":6.433}
+RL PASS restart 1: the page stayed open {"page":70,"pages":70}
+RL PASS restart 1: every waiting order is still there {"wanted":13,"lost":[]}
+RL PASS restart 1: nothing came back, grew or appeared []
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL refused: ACCOUNT_NOT_SYNCED account is recovering after a restart: new orders are accepted once its recovered fills have settled (cancels and reads still work)
+RL orders are accepted again after 25.926 s
+RL offers of the market maker again after another 4.027 s
+RL server: 2027-01-01T17:09:30.300Z info started: {"requeued":1,"foundSettled":0,"fills":19,"live":1,"repaired":0,"settled":18,"failed":0,"keptOrders":35,"droppedOrders":28,"unfundedOrders":0,"quarantined":2,"locks":0}
+RL server: 2027-01-01T17:09:30.320Z info start took 4941ms: lock=11ms database=30ms accounts=1112ms events=0ms orders and balances=2363ms rest=13ms records=246ms queue=584ms balances=1456ms writes=18ms repair=3ms
+RL PASS restart 2 (SIGKILL): the server is back {"seconds":5.07,"stopping":0.038}
+RL PASS restart 2: the page stayed open {"page":26,"pages":26}
+RL PASS restart 2: every waiting order is still there {"wanted":34,"lost":[]}
+RL PASS restart 2: nothing came back, grew or appeared []
+RL orders are accepted again after 5.509 s
+RL offers of the market maker again after another 0.004 s
+RL offers of the market maker again after another 0.007 s
+RL server: 2027-01-01T17:09:41.198Z info started: {"requeued":0,"foundSettled":0,"fills":19,"live":0,"repaired":0,"settled":19,"failed":0,"keptOrders":54,"droppedOrders":0,"unfundedOrders":0,"quarantined":0,"locks":0}
+RL server: 2027-01-01T17:09:41.209Z info start took 4405ms: lock=11ms database=22ms accounts=1100ms events=0ms orders and balances=1576ms rest=8ms records=117ms queue=5ms balances=1385ms writes=18ms repair=6ms
+RL PASS restart 3 (SIGTERM): the server is back {"seconds":4.79,"stopping":0.317}
+RL PASS restart 3: the page stayed open {"page":24,"pages":24}
+RL PASS restart 3: every waiting order is still there {"wanted":53,"lost":[]}
+RL PASS restart 3: nothing came back, grew or appeared []
+RL orders are accepted again after 5.108 s
+RL offers of the market maker again after another 0.008 s
+RL server: 2027-01-01T17:09:52.325Z info started: {"requeued":0,"foundSettled":0,"fills":19,"live":0,"repaired":0,"settled":19,"failed":0,"keptOrders":82,"droppedOrders":24,"unfundedOrders":0,"quarantined":0,"locks":0}
+RL server: 2027-01-01T17:09:52.338Z info start took 4403ms: lock=11ms database=26ms accounts=1201ms events=0ms orders and balances=1620ms rest=11ms records=140ms queue=3ms balances=1401ms writes=31ms repair=4ms
+RL PASS restart 4 (SIGKILL): the server is back {"seconds":4.502,"stopping":0.032}
+RL PASS restart 4: the page stayed open {"page":24,"pages":24}
+RL PASS restart 4: every waiting order is still there {"wanted":81,"lost":[]}
+RL PASS restart 4: nothing came back, grew or appeared []
+RL orders are accepted again after 5.029 s
+RL server: 2027-01-01T17:10:08.436Z info started: {"requeued":0,"foundSettled":1,"fills":21,"live":0,"repaired":0,"settled":21,"failed":0,"keptOrders":100,"droppedOrders":0,"unfundedOrders":0,"quarantined":0,"locks":0}
+RL server: 2027-01-01T17:10:08.450Z info start took 5093ms: lock=11ms database=22ms accounts=1105ms events=0ms orders and balances=2513ms rest=13ms records=209ms queue=564ms balances=1689ms writes=26ms repair=6ms
+RL PASS restart 5 (SIGTERM): the server is back {"seconds":11.358,"stopping":6.235}
+RL PASS restart 5: the page stayed open {"page":57,"pages":57}
+RL orders are accepted again after 12.145 s
+RL offers of the market maker again after another 0.009 s
+RL PASS restart 5: every waiting order is still there {"wanted":99,"lost":[]}
+RL PASS restart 5: nothing came back, grew or appeared []
+RL server: 2027-01-01T17:10:24.538Z info started: {"requeued":26,"foundSettled":0,"fills":48,"live":26,"repaired":0,"settled":22,"failed":0,"keptOrders":114,"droppedOrders":42,"unfundedOrders":0,"quarantined":7,"locks":0}
+RL server: 2027-01-01T17:10:24.555Z info start took 10025ms: lock=29ms database=38ms accounts=1229ms events=0ms orders and balances=6912ms rest=15ms records=365ms queue=4966ms balances=1460ms writes=45ms repair=5ms
+RL PASS restart 6 (SIGKILL): the server is back {"seconds":10.211,"stopping":0.092}
+RL PASS restart 6: the page stayed open {"page":52,"pages":52}
+RL PASS restart 6: every waiting order is still there {"wanted":113,"lost":[]}
+RL PASS restart 6: nothing came back, grew or appeared []
+RL orders are accepted again after 21.112 s
+RL PASS person 0: balance equals the blockchain, nothing stuck in orders {"balance":{"available":"890.656827","confirmed":"890.656827","settling":"0","inOrders":"0"},"chain":"8906568270","orders":0}
+RL PASS person 0: every trade once, each with its transaction {"trades":15,"different":15,"open":0}
+RL PASS person 1: balance equals the blockchain, nothing stuck in orders {"balance":{"available":"974.537016","confirmed":"974.537016","settling":"0","inOrders":"0"},"chain":"9745370160","orders":0}
+RL PASS person 1: every trade once, each with its transaction {"trades":13,"different":13,"open":0}
+RL PASS person 2: balance equals the blockchain, nothing stuck in orders {"balance":{"available":"978.2648714","confirmed":"978.2648714","settling":"0","inOrders":"0"},"chain":"9782648714","orders":0}
+RL PASS person 2: every trade once, each with its transaction {"trades":11,"different":11,"open":0}
+RL PASS person 3: balance equals the blockchain, nothing stuck in orders {"balance":{"available":"978.4391456","confirmed":"978.4391456","settling":"0","inOrders":"0"},"chain":"9784391456","orders":0}
+RL PASS person 3: every trade once, each with its transaction {"trades":11,"different":11,"open":0}
+RL PASS no alarms {"ok":true,"now":1798823444569,"pricesAgeMs":2812,"exchangeMinutesAgeS":45,"unsettled":0,"alarms":0,"paused":null}
+RL PASS waiting orders were compared after most restarts {"compared":393}
+RL PASS half-filled orders were part of the test {"halves":1}
+RL orders sent 169, refused 44, answered "short update" 64, not certain 2
+RL offline SIGTERM=14.1s SIGKILL=5.1s SIGTERM=4.8s SIGKILL=4.5s SIGTERM=11.4s SIGKILL=10.2s
+RL END PASSED 35/35
+SCRIPT_EXIT=0 RUN=1798823055

@@ -11,4 +11,4 @@ rm -f /state/db/postmaster.pid # left behind when the container was stopped; not
 as postgres "$PG/pg_ctl" -D /state/db -w -t 120 -l /state/db/server.log -o "-c listen_addresses=127.0.0.1 -c unix_socket_directories=/tmp" start > /dev/null
 as postgres "$PG/psql" -h 127.0.0.1 -U nostrax -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='nostrax'" | grep -q 1 || as postgres "$PG/createdb" -h 127.0.0.1 -U nostrax nostrax
 export DATABASE_URL=postgres://nostrax@127.0.0.1:5432/nostrax HOME=/home/node
-exec setpriv --reuid=node --regid=node --init-groups node --import tsx scripts/local-start.ts
+exec setpriv --reuid=node --regid=node --init-groups node build/local-start.js

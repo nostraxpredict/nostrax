@@ -32,7 +32,7 @@ describe('list of accepted orders is bounded by order expiry', () => {
   it('stays bounded under a long stream of short orders, and a journal replay reaches the identical state', () => {
     const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'seen-')), 'j.log');
     const cfg = { domain: DOMAIN, marketId: MARKET, cutoff: CUT };
-    const g = Gateway.open(f, cfg, undefined, { noFsync: true });
+    const g = Gateway.open(f, cfg, { noFsync: true });
     g.submit({
       t: 'SYNC',
       ts: T0,

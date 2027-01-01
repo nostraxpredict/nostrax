@@ -615,8 +615,9 @@ if (process.env.PREVIEW === '1') {
           const t = await text(q);
           check(
             `${k} ${n}: shows where the game stands`,
-            /Live|Final|Started|Starting/.test(t) &&
-              /Trading ended when the game started/.test(t) &&
+            /* a match asked as a question has the other layout, without a score */
+            (/Trading ended when the match started/.test(t) ||
+              (/Live|Final|Started|Starting/.test(t) && /Trading ended when the game started/.test(t))) &&
               !/account to trade/.test(t),
             t.slice(0, 200),
           );
@@ -658,6 +659,15 @@ if (process.env.PREVIEW === '1') {
     }),
   );
   const own = errors.filter((x) => !/privy|walletconnect|favicon|Failed to load resource/i.test(x));
+  {
+    // a wrong address and a market that is over lead to the home page, with a word why
+    for (const [at, why] of [['/there-is-nothing', /does not exist/], ['/sports-1', /market is over/]]) {
+      const q = await page({ width: 1280, height: 900 }, false, false, at);
+      const ok = await q.waitForFunction((x) => location.pathname === '/' && new RegExp(x).test(document.body.innerText), why.source, { timeout: 20_000 }).then(() => true, () => false);
+      check(`address ${at}: the home page with the reason`, ok, q.url());
+      await q.context().close();
+    }
+  }
   check('no errors inside the page', own.length === 0, own.slice(0, 3).join(' | '));
   console.log(`PAGE TEST END: ${ok} ok, ${bad} failed (PREVIEW, home page only)`);
   await b.close();

@@ -47,7 +47,7 @@ interface Live {
   shares: number;
 }
 export class Bot {
-  readonly vol = new RelVol();
+  vol = new RelVol();
   private live = new Map<string, { mid: number; at: number; net: bigint; orders: Live[] }>();
   private busy = false;
   private timer: NodeJS.Timeout | null = null;
@@ -105,6 +105,14 @@ export class Bot {
         m = this.c.market as Market,
         y = P.now(m.pair[0]),
         n = P.now(m.pair[1]);
+      if (!this.vol.ready) {
+        const past = RelVol.from((t) => {
+          const a = P.close(m.pair[0], t),
+            b = P.close(m.pair[1], t);
+          return a && b ? Math.log(a) - Math.log(b) : undefined;
+        }, now / 1000);
+        if (past.ready) this.vol = past;
+      }
       if (y && n) this.vol.update(now / 1000, Math.log(y.price) - Math.log(n.price));
       const stale = !P.usable(now, this.c.maxAgeMs ?? 3000, 20_000, m.pair);
       const why =

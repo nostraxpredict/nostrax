@@ -8,6 +8,7 @@ import { isListedId, listedId, type ListedRules } from '../market/listed.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Engine, type Ev, type Effect, type Fill, type FillDelta, type Tif } from '../clob/engine.js';
 import { Gateway } from '../clob/journal.js';
+import { dropCheckpoint } from '../clob/checkpoint.js';
 import type { AdmissionController } from '../clob/admission.js';
 import { orderHash, isWalletOrder, verifyOrder, type Domain, type Order, type SignedOrder } from '../clob/message.js';
 import type { ReservationPort } from './reservations.js';
@@ -105,6 +106,8 @@ export interface ServiceCfg {
   locks?: LockStore;
   /** Hold (ms) before an order that would trade at once reaches the book, per market; 0 = none. For everybody, the market maker included. Post-only orders and cancels never wait, so a maker can correct its prices first. All checks are repeated after the hold. */
   takerHoldMs?: (marketId: string) => number;
+  /** accounts whose resting orders are NOT kept over a restart: our own market makers, which quote afresh. Everybody else's orders are kept (recover()). */
+  dropOnRestart?: (accountId: string) => boolean;
   /** tests */
   sleep?: (ms: number) => Promise<void>;
   /** called once for every match that entered settlement, and again for each such match replayed by recover(): the receiver must be idempotent (fill id) */
@@ -209,6 +212,8 @@ interface Ledger {
   provOut: Map<string, bigint>;
   provIn: Map<string, bigint>;
 }
+/** per market: what unfinished trades will still take from an account (amounts, not negative) */
+type Owed = Map<string, { cash: bigint; sh: [bigint, bigint] }>;
 /** Reservation state of one wallet order (buy: collateral credited to the engine ledger; sell: shares locked on-chain). */
 interface WRes {
   hash: string;
@@ -333,16 +338,10 @@ export class OrderEntryService {
     };
     let gw: Gateway | undefined;
     let eng: Engine;
-    const replay: ReplayFill[] = [];
+    let replay: ReplayFill[] = [];
     if (cfg.journalPath) {
-      gw = Gateway.open(
-        cfg.journalPath,
-        ecfg,
-        (effs) => {
-          for (const e of effs) if (e.e === 'FILL') replay.push({ fill: e.fill, deltas: e.deltas ?? [] });
-        },
-        cfg.journalNoFsync ? { noFsync: true } : {},
-      );
+      gw = Gateway.open(cfg.journalPath, ecfg, cfg.journalNoFsync ? { noFsync: true } : {});
+      replay = [...gw.fills];
       eng = gw.engine;
     } else eng = new Engine(ecfg);
     this.markets.set(cfg.id, { cfg, eng, gw, status: 'PENDING', bookSeq: 0, halted: false, replay });
@@ -409,6 +408,25 @@ export class OrderEntryService {
     }
   }
 
+  /** Orders of this account that we took out in the last hour because the money or the shares for them were gone: the user is told (the page lists them). */
+  takenOut(maker: string): OrderView[] {
+    return [...this.orders.values()].filter(
+      (o) =>
+        o.order.maker === maker &&
+        o.status === 'CANCELLED' &&
+        (o.reason === 'UNFUNDED' || o.reason === 'FUNDING_LOST') &&
+        (this.doneAt.get(o.hash) ?? 0) > this.c.now() - 3_600_000,
+    );
+  }
+  /** Saves the state of the books with at least `min` new journal entries, so that the next start is quick. At most `most` at once (each one takes some milliseconds). */
+  checkpoint(min: number, most = Infinity): number {
+    let n = 0;
+    for (const m of this.markets.values()) {
+      if (n >= most) break;
+      if (m.gw?.checkpoint(min)) n++;
+    }
+    return n;
+  }
   // ------------------------------------------------------------------ time + market status
   private ts(): number {
     const t = Math.max(this.lastTs, Math.floor(this.c.now() / 1000));
@@ -594,6 +612,7 @@ export class OrderEntryService {
         this.fillObj.delete(f);
       }
     m.gw?.journal.close();
+    if (m.cfg.journalPath) dropCheckpoint(m.cfg.journalPath);
     this.markets.delete(id);
     return null;
   }
@@ -638,6 +657,10 @@ export class OrderEntryService {
   // ------------------------------------------------------------------ account funding (confirmed = chain, pending = unconfirmed fills)
   /** Reads the account's confirmed balances from the chain. Refused while the account has unconfirmed fills (their effect would be double counted). */
   async syncAccount(accountId: string): Promise<Result<{ cash: string }>> {
+    return this.readAccount(accountId, true);
+  }
+  /** `fund` = false: only reads the chain; recover() sets the money aside itself, for all orders at once */
+  private async readAccount(accountId: string, fund: boolean): Promise<Result<{ cash: string }>> {
     const a = this.accts.get(accountId);
     if (!a) return rej('UNAUTHENTICATED', 'unknown account');
     const L = this.ledgers.get(a.maker)!;
@@ -677,6 +700,7 @@ export class OrderEntryService {
       this.prov?.setSettled(a.maker, shAsset(m.cfg.id, 0), y);
       this.prov?.setSettled(a.maker, shAsset(m.cfg.id, 1), n);
     }
+    if (!fund) return { ok: true, cash: cash.toString() };
     // after a RESTART the engines come back from their journals with resting orders but the in-memory ledger is empty: re-derive each market's allocation from what the
     // restored engine already holds for this maker (bounded by the confirmed cash), otherwise the first SYNC would zero the balance and prune funded orders
     if (wallet) {
@@ -753,12 +777,10 @@ export class OrderEntryService {
           s1 += p.d.sh1;
         }
       /* a quarantined account cannot place orders, so its (consistent, uncapped) provisional view cannot be spent */
-      if (L.quarantined) cash += pos;
-      else
-        cash +=
-          (pos < this.provCfg!.maxExposure ? pos : this.provCfg!.maxExposure) -
-          (L.provOut.get(m.cfg.id) ?? 0n) +
-          (L.provIn.get(m.cfg.id) ?? 0n);
+      cash +=
+        (L.quarantined || pos < this.provCfg!.maxExposure ? pos : this.provCfg!.maxExposure) -
+        (L.provOut.get(m.cfg.id) ?? 0n) +
+        (L.provIn.get(m.cfg.id) ?? 0n);
       // F-66: the dependency ledger classifies a debit as funded by CONFIRMED cash when the account's total confirmed cash covers it, but this market's engine may have funded it from a
       // provisional credit that later vanished (its parent failed). The cash really exists on-chain: move it into this market from the account's confirmed pool (unallocated first, then idle
       // confirmed allocations elsewhere). If even that cannot cover the debit the fill is genuinely unbacked: clamp, count an anomaly and never push a negative balance (fail closed).
@@ -775,6 +797,7 @@ export class OrderEntryService {
         }
       }
     }
+    if (m.eng.upToDate(a.maker, a.tradingKey, cash, s0, s1)) return; // no entry
     const eff = this.run(m, {
       t: 'SYNC',
       ts: this.ts(),
@@ -1992,19 +2015,46 @@ export class OrderEntryService {
   // ------------------------------------------------------------------ Phase 4.4 WP6: deterministic recovery after a restart
   /** Rebuild the provisional state after a crash/restart from (1) the markets' hash-chained journals (replayed by addMarket), (2) the durable settlement table, (3) the durable withdrawal locks and (4) the chain.
    *  Rules: a fill already SETTLED/FAILED in the durable table needs no ledger entry (the chain read covers settled ones); a replayed fill that never became durable is enqueued now (crash between the
-   *  journal append and the durable insert); every other fill is tracked as pending in its ORIGINAL enqueue order. Accounts with unresolved fills are QUARANTINED: their resting orders are dropped, provisional
-   *  proceeds are not spendable and nothing is withdrawable until every recovered fill resolves and the account is resynced from the chain. Call after the dispatcher's own recover(). */
-  async recover(): Promise<{
+   *  journal append and the durable insert); every other fill is tracked as pending in its ORIGINAL enqueue order. Accounts with unresolved fills are QUARANTINED: no new orders, provisional
+   *  proceeds are not spendable and nothing is withdrawable until every recovered fill resolves and the account is resynced from the chain. Call after the dispatcher's own recover().
+   *  RESTING ORDERS ARE KEPT, with their place in the queue (keepOrders), except those of our own market makers (dropOnRestart) and of wallet accounts (v8, parked). */
+  async recover(): ReturnType<OrderEntryService['recoverInner']> {
+    // about a thousand entries at a start (every account in every market): forced to the disk together at the end, 13 times faster; until then nobody has been told anything
+    const held = [...this.markets.values()].flatMap((m) => (m.gw ? [m.gw.journal] : []));
+    for (const j of held) j.hold(true);
+    try {
+      return await this.recoverInner();
+    } finally {
+      for (const j of held) j.hold(false);
+    }
+  }
+  private async recoverInner(): Promise<{
     fills: number;
     live: number;
     repaired: number;
     settled: number;
     failed: number;
+    /** resting orders still in the book after the restart */
+    keptOrders: number;
+    /** orders of our own market makers, taken out on purpose */
     droppedOrders: number;
+    /** orders whose owner no longer has the confirmed money or shares for them */
+    unfundedOrders: number;
     quarantined: number;
     locks: number;
   }> {
-    const rep = { fills: 0, live: 0, repaired: 0, settled: 0, failed: 0, droppedOrders: 0, quarantined: 0, locks: 0 };
+    const rep = {
+      fills: 0,
+      live: 0,
+      repaired: 0,
+      settled: 0,
+      failed: 0,
+      keptOrders: 0,
+      droppedOrders: 0,
+      unfundedOrders: 0,
+      quarantined: 0,
+      locks: 0,
+    };
     if (this.c.locks)
       for (const l of await this.c.locks.all()) {
         const a = this.accts.get(l.accountId);
@@ -2029,10 +2079,24 @@ export class OrderEntryService {
       if (x.m.cfg.id !== y.m.cfg.id) return x.m.cfg.id < y.m.cfg.id ? -1 : 1;
       return x.r.fill.seq - y.r.fill.seq;
     });
-    const liveMakers = new Set<string>();
-    for (const { r } of all) {
+    const owed = new Map<string, Owed>(); // accounts with unfinished trades, and what these trades will still take from them
+    for (const { r, m } of all) {
       const d = st.get(r.fill.fillId);
-      if (!d || (d.state !== 'SETTLED' && d.state !== 'FAILED')) for (const x of r.deltas) liveMakers.add(x.maker);
+      if (d && (d.state === 'SETTLED' || d.state === 'FAILED')) continue;
+      for (const x of r.deltas) {
+        const w: Owed = owed.get(x.maker) ?? new Map();
+        const o = w.get(m.cfg.id) ?? { cash: 0n, sh: [0n, 0n] };
+        if (x.cash < 0n) o.cash -= x.cash;
+        if (x.sh0 < 0n) o.sh[0] -= x.sh0;
+        if (x.sh1 < 0n) o.sh[1] -= x.sh1;
+        w.set(m.cfg.id, o);
+        owed.set(x.maker, w);
+      }
+    }
+    // orders that expired, and markets whose trading ended, while the service was down: they hold no money any more
+    for (const m of this.markets.values()) {
+      const ts = this.ts();
+      if (m.eng.tickNeeded(ts)) this.run(m, { t: 'TICK', ts });
     }
     // order views of every restored resting order (the journal is the source; client order ids are not durable, idempotency stays protected by the engine's duplicate-order check)
     for (const m of this.markets.values())
@@ -2050,27 +2114,23 @@ export class OrderEntryService {
               accountId: a.accountId,
             });
     // chain truth first (the settled base the dependency ledger needs), accounts with unresolved fills start from nothing allocated
-    await Promise.all([...this.accts.values()].map((a) => this.syncAccount(a.accountId))); // chain reads in parallel: recovery time is dominated by them
+    await Promise.all([...this.accts.values()].map((a) => this.readAccount(a.accountId, false))); // chain reads in parallel: recovery time is dominated by them
     for (const a of this.accts.values()) {
       const L = this.ledgers.get(a.maker)!;
       L.alloc.clear();
       L.provOut.clear();
       L.provIn.clear();
-      if (liveMakers.has(a.maker)) {
+      if (owed.has(a.maker)) {
         L.quarantined = true;
         rep.quarantined++;
       }
-      // RESTING ORDERS DO NOT SURVIVE A RESTART: their funding allocation lived in memory, so every restored order is dropped (journaled as DROP) and the account starts from chain truth. Market makers re-quote.
-      for (const m of this.markets.values())
-        for (const o of m.eng.openOrders(a.maker)) {
-          this.run(m, { t: 'DROP', ts: this.ts(), hash: o.hash, reason: 'RESTART' });
-          rep.droppedOrders++;
-          const ov = this.orders.get(o.hash);
-          if (ov) {
-            ov.status = 'CANCELLED';
-            ov.reason = 'RESTART';
+      if (a.kind === 'wallet' || this.c.dropOnRestart?.(a.accountId)) {
+        for (const m of this.markets.values())
+          for (const o of m.eng.openOrders(a.maker)) {
+            this.dropAtStart(m, o.hash, 'RESTART');
+            rep.droppedOrders++;
           }
-        }
+      } else rep.unfundedOrders += this.keepOrders(a, L, owed.get(a.maker));
     }
     for (const { r, m } of all) {
       rep.fills++;
@@ -2123,8 +2183,93 @@ export class OrderEntryService {
       }
       for (const x of r.deltas) this.ledgers.get(x.maker)?.pend.set(f.fillId, { market: m.cfg.id, d: x });
     }
-    for (const a of this.accts.values()) for (const m of this.markets.values()) this.pushSync(a, m);
+    for (const a of this.accts.values()) {
+      const L = this.ledgers.get(a.maker)!;
+      if (this.prov && L.quarantined) this.restoreLoans(a, L);
+      for (const m of this.markets.values()) this.pushSync(a, m);
+    }
+    for (const m of this.markets.values()) rep.keptOrders += m.eng.orders.size;
     return rep;
+  }
+  /** After a restart: an unfinished trade may have been paid with the proceeds of another unfinished trade in another market (provOut/provIn), and that link lived in memory only. It is made again here:
+   *  first from confirmed money that nothing else needs, then from unfinished proceeds that are neither spent in their own market nor set aside for orders. */
+  private restoreLoans(a: Acct, L: Ledger): void {
+    const add = (t: Map<string, bigint>, id: string, v: bigint) => void t.set(id, (t.get(id) ?? 0n) + v),
+      least = (...v: bigint[]) => v.reduce((x, y) => (y < x ? y : x));
+    /** what a market's book would have left for this account after its unfinished trades and waiting orders */
+    const rest = new Map<string, bigint>();
+    for (const [id, m] of this.markets) {
+      let v = L.alloc.get(id) ?? 0n;
+      for (const p of L.pend.values()) if (p.market === id) v += p.d.cash;
+      for (const o of m.eng.openOrders(a.maker)) v -= m.eng.held(o.hash)?.cash ?? 0n;
+      rest.set(id, v);
+    }
+    for (const [id, v] of rest) {
+      let need = -v;
+      if (need <= 0n) continue;
+      const own = least(need, this.unallocated(L));
+      if (own > 0n) {
+        add(L.alloc, id, own);
+        need -= own;
+      }
+      for (const [o, left] of rest) {
+        if (need <= 0n) break;
+        if (o === id || left <= 0n) continue;
+        const sure = least(need, left, L.alloc.get(o) ?? 0n);
+        if (sure > 0n) {
+          add(L.alloc, o, -sure);
+          add(L.alloc, id, sure);
+          need -= sure;
+        }
+        const taken = sure > 0n ? sure : 0n,
+          lent = least(need, left - taken, this.posCash(L, o) - (L.provOut.get(o) ?? 0n));
+        if (lent > 0n) {
+          add(L.provOut, o, lent);
+          add(L.provIn, id, lent);
+          need -= lent;
+        }
+        rest.set(o, left - taken - (lent > 0n ? lent : 0n));
+      }
+      rest.set(id, -need);
+    }
+  }
+  private dropAtStart(m: Mkt, hash: string, reason: string): void {
+    this.run(m, { t: 'DROP', ts: this.ts(), hash, reason });
+    const ov = this.orders.get(hash);
+    if (!ov) return;
+    ov.status = 'CANCELLED';
+    ov.reason = reason;
+    this.doneAt.set(hash, this.c.now());
+  }
+  /** After a restart: sets money aside again for the resting orders of one account, oldest first within a market, so they stay in the book with their place in the queue.
+   *  Only CONFIRMED cash and shares count, less announced withdrawals and everything unfinished trades will still take (`owed`): a kept order never leans on proceeds that may not arrive.
+   *  An order that is not covered is taken out (journaled). Returns how many. */
+  private keepOrders(a: Acct, L: Ledger, owed?: Owed): number {
+    let room = L.confirmedCash - this.wdLocked(L),
+      out = 0;
+    for (const o of owed?.values() ?? []) room -= o.cash;
+    for (const m of this.markets.values()) {
+      const list = m.eng.openOrders(a.maker);
+      if (!list.length) continue;
+      const debt = owed?.get(m.cfg.id) ?? { cash: 0n, sh: [0n, 0n] },
+        b = L.base.get(m.cfg.id) ?? [0n, 0n],
+        sh = [b[0] - debt.sh[0], b[1] - debt.sh[1]] as [bigint, bigint];
+      let need = 0n;
+      for (const o of list) {
+        const h = m.eng.held(o.hash)!,
+          i = o.order.outcome;
+        if (o.order.side === 0 ? h.cash <= room : h.sh <= sh[i]) {
+          room -= h.cash;
+          need += h.cash;
+          sh[i] -= h.sh;
+        } else {
+          this.dropAtStart(m, o.hash, 'UNFUNDED');
+          out++;
+        }
+      }
+      if (need > 0n) L.alloc.set(m.cfg.id, need + debt.cash);
+    }
+    return out;
   }
   /** Digest of everything that decides settlement and balances (live fills and their deltas, confirmed cash and shares, pending deltas, withdrawal locks). Equal digests before a crash and after recover() = recovery reproduced the same state. */
   hasPending(maker: string): boolean {

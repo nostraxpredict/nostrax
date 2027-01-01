@@ -37,7 +37,11 @@ export class LedgerReader {
       }, 5);
     });
   }
+  /** up to four questions of 200 entries at the same time: after a restart everything is read at once */
   private async flush() {
+    await Promise.all([1, 2, 3, 4].map(() => this.ask()));
+  }
+  private async ask() {
     while (this.q.length) {
       const part = this.q.splice(0, 200);
       try {

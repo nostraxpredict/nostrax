@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:Figtree;src:url(../app/src/figtree.woff2);font-weight:300 900}
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:630px;background:#0e0e0e;color:#fff;font-family:Figtree;position:relative;overflow:hidden}
+.logo{position:absolute;left:64px;top:56px;display:flex;align-items:center;gap:14px}
+.logo img{height:74px}
+.word{width:284px;height:61px;background:url(../app/public/453.png) no-repeat;background-size:440.6px auto;background-position:-139px -41px;filter:brightness(0) invert(1)}
+h1{position:absolute;left:64px;top:182px;width:560px;font-weight:800;font-size:86px;line-height:1.02;letter-spacing:-.025em}
+h1 b{color:#fdda24;font-weight:800}
+.foot{position:absolute;left:64px;bottom:58px;font-size:27px;line-height:1.35;color:#b4b4b4;font-weight:500}
+.foot b{display:block;color:#fff;font-size:34px;font-weight:700}
+svg{position:absolute;left:0;top:0}
+.coin{position:absolute;width:84px;height:84px;border-radius:50%;object-fit:cover}
+.sol{background:#000;border:2px solid #3a3a3a;display:grid;place-items:center}.sol img{width:48px}
+.tag{position:absolute;font-weight:700;font-size:38px;line-height:1}.tag small{display:block;font-size:25px;font-weight:600;color:#b4b4b4;margin-bottom:7px}
+</style><body>
+<svg width="1200" height="630" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<g stroke="#2c2c2c" stroke-width="2" stroke-dasharray="6 7"><path d="M650 120H1136M650 217H1136M650 413H900M650 510H1136"/></g>
+<path d="M650 315H1136" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="6 7"/>
+<path id="s" stroke="#8d8d8d" stroke-width="6"/><path id="b" stroke="#fdda24" stroke-width="8"/></svg>
+<div class="logo"><img src="../app/public/454.png"><div class="word"></div></div>
+<h1>Prophecy,<br>powered by<br><b>the crowd.</b></h1>
+<div class="foot"><b>nostrax.fun</b>Prediction markets on Stellar. Testnet, test dollars.</div>
+<img class="coin" id="cb" src="../app/public/BTC.png"><div class="coin sol" id="cs"><img src="../app/public/SOL.png"></div>
+<div class="tag" id="tb"><small>BTC</small>+0.014%</div><div class="tag" id="ts"><small>SOL</small>-0.030%</div>
+<script>
+// a real round on the live site (1 January 2027, 11:40 UTC), read from its page; some jumps of SOL left out
+const B=[[42,548],[55,530],[69,489],[150,489],[163,487],[176,487],[190,491],[243,491],[257,490],[270,471],[443,470],[457,439],[470,435],[538,435],[551,408],[565,413],[618,413],[631,427],[645,429],[662,429]],
+S=[[42,541],[55,498],[69,491],[150,492],[163,534],[176,535],[190,577],[243,578],[257,622],[270,622],[283,579],[430,579],[443,621],[457,621],[470,584],[618,585],[662,545]],
+X=x=>650+(x-42)/620*300,Y=y=>315+(y-466)*1.15,d=p=>'M'+p.map(([x,y])=>X(x)+' '+Y(y)).join('L');
+b.setAttribute('d',d(B));s.setAttribute('d',d(S));
+const put=(c,t,p)=>{const x=X(p[0]),y=Y(p[1]);c.style.left=x-42+'px';c.style.top=y-42+'px';t.style.left=x+56+'px';t.style.top=y-35+'px'};
+put(cb,tb,B.at(-1));put(cs,ts,S.at(-1));
+</script>

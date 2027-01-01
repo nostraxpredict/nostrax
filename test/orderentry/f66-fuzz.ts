@@ -44,6 +44,10 @@ export interface Result {
     wdExecuted: number;
     wdRefused: number;
     anomalies: number;
+    /** resting orders over all crashes: in the book before, kept, taken out for lack of confirmed money */
+    ordersBefore: number;
+    ordersKept: number;
+    ordersUnfunded: number;
   };
 }
 const NAMES = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'];
@@ -126,7 +130,8 @@ async function runWith(
 }
 export async function runScenario(
   ops: Op[],
-  opts: { stopAtFirst?: boolean; prof?: Profile; trace?: (s: string) => void } = {},
+  /** dropAll: the behaviour before D-108, all resting orders are taken out at a restart */
+  opts: { stopAtFirst?: boolean; prof?: Profile; trace?: (s: string) => void; dropAll?: boolean } = {},
 ): Promise<Result> {
   const prof = opts.prof ?? WIDE;
   const mids = [M1, M2, mid('3')].slice(0, prof.mkts);
@@ -153,6 +158,15 @@ export async function runScenario(
     }
   }
   const digestMismatch: string[] = [];
+  const kept = { before: 0, after: 0, unfunded: 0 };
+  /** the books as they stand: every order with its rest, in the order in which it would trade */
+  const books = (v: typeof x) =>
+    new Map(
+      mids.map((m) => {
+        const e = v.svc.markets.get(m)!.eng;
+        return [m, [...e.bids, ...e.asks].map((r) => ({ id: `${r.hash}:${r.rem}`, maker: r.signed.order.maker }))];
+      }),
+    );
   let crashes = 0,
     repaired = 0,
     quarantinedTotal = 0;
@@ -313,12 +327,54 @@ export async function runScenario(
         const before = x.svc.stateDigest(),
           beforeRaw = x.svc.stateDigest(true);
         crashes++;
+        // in two of three crashes a saved state exists, sometimes an older one: the result must be the same as with the whole journal
+        if (crashes % 3 !== 0) x.svc.checkpoint(crashes % 2 ? 1 : 40);
+        const old = books(x),
+          busy = new Set(USERS.filter((u) => x.svc.hasPending(u)));
         // 'kill -9': the old process is dropped; the journals (files), the durable settlement table + queue, the lock table and the chain survive
-        const y = mkService({ markets: mids.map((id) => ({ id })), provisional: true, journalDir: dir, locks, shared });
+        const y = mkService({
+          markets: mids.map((id) => ({ id })),
+          provisional: true,
+          journalDir: dir,
+          locks,
+          shared,
+          ...(opts.dropAll ? { dropOnRestart: () => true } : {}),
+        });
         for (const u of USERS.slice(0, prof.users)) y.addUser(u, 0n);
         const rr = await y.svc.recover();
         repaired += rr.repaired;
         quarantinedTotal += rr.quarantined;
+        const now = books(y);
+        for (const m of mids) {
+          const a = old.get(m)!,
+            b = now.get(m)!,
+            left = new Set(b.map((o) => o.id));
+          kept.before += a.length;
+          kept.after += b.length;
+          // same orders, same rest, same place in the queue; nothing new
+          if (JSON.stringify(a.filter((o) => left.has(o.id))) !== JSON.stringify(b))
+            violations.push(`step ${steps}: the book of ${m.slice(0, 4)} changed over the restart`);
+          for (const o of a)
+            if (!left.has(o.id) && !busy.has(o.maker) && !opts.dropAll)
+              violations.push(`step ${steps}: order ${o.id.slice(0, 8)} of ${o.maker} lost without a reason`);
+        }
+        kept.unfunded += rr.unfundedOrders;
+        // what is kept is covered by confirmed cash, after withdrawals and everything unfinished trades will still take
+        for (const u of USERS.slice(0, prof.users)) {
+          const L = (y.svc as any).ledgers.get(u);
+          let need = 0n;
+          for (const w of L.wd.values()) need += w.amount;
+          for (const p of L.pend.values()) if (p.d.cash < 0n) need -= p.d.cash;
+          let held = 0n;
+          for (const m of mids) {
+            const e = y.svc.markets.get(m)!.eng;
+            for (const o of e.openOrders(u)) held += e.held(o.hash)!.cash;
+          }
+          if (held > 0n && held + need > L.confirmedCash)
+            violations.push(
+              `step ${steps}: orders of ${u} hold ${held}, owed ${need}, confirmed only ${L.confirmedCash}`,
+            );
+        }
         x = y;
         const after = x.svc.stateDigest();
         if (before !== after) {
@@ -391,6 +447,9 @@ export async function runScenario(
       wdExecuted: wd.executed,
       wdRefused: wd.refused,
       anomalies: ps.anomalies,
+      ordersBefore: kept.before,
+      ordersKept: kept.after,
+      ordersUnfunded: kept.unfunded,
     },
   };
 }

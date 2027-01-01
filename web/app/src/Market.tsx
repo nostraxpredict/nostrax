@@ -395,7 +395,7 @@ export function MarketPage({ d, r, t, open, choose, sheet, showSheet }: Props & 
           <h1>
             {event ? D.setTitle(m) : m.title} {!event && <span>{D.duration(m)}</span>}
           </h1>
-          <small>{question ? "Politics · " + D.siblings(m).length + " answers, each one is a market of its own" : event ? (m.group === "sports" ? "Trading ends when the match starts, " + D.day(r.event?.starts ?? r.end) : (D.setTitle(m) === m.title ? m.question : m.title) + " · Trading until " + D.day(r.end)) : (r.end - r.start < 86_400_000 ? D.day(r.start).split(",")[0] + " · " : "") + D.stamp(r) + " · Local time"}</small>
+          <small>{question ? "Politics · " + D.siblings(m).length + " answers, each one is a market of its own" : event ? (m.group === "sports" ? (m.playing ? "Trading ended when the match started, " : "Trading ends when the match starts, ") + D.day(r.event?.starts ?? r.end) : (D.setTitle(m) === m.title ? m.question : m.title) + " · Trading until " + D.day(r.end)) : (r.end - r.start < 86_400_000 ? D.day(r.start).split(",")[0] + " · " : "") + D.stamp(r) + " · Local time"}</small>
         </div>
         <CopyLink />
         <Save m={m} />
@@ -457,6 +457,8 @@ export function MarketPage({ d, r, t, open, choose, sheet, showSheet }: Props & 
         <aside className="cryptoSide">
           {r.closed ? (
             <Finished d={d} r={r} choose={choose} />
+          ) : event && m.playing && !m.open ? (
+            <Closed r={r} />
           ) : (
             <div className={"sheet tradeBox" + (sheet ? " show" : "")}>
               <button aria-label="Close ticket" className="closeBet" onClick={() => showSheet(false)}>
@@ -785,12 +787,12 @@ export function Game(p: Props) {
             <div className="score">
               {g?.score ? g.score[0] + " – " + g.score[1] : r.winner ? D.won(r.winner) : "vs"}
               {g && <GameLabel g={g} />}
-              <small>{g ? (g.score && r.winner ? D.won(r.winner) + " · " : "") + g.note : "Starts " + D.day(r.event?.starts ?? r.end)}</small>
+              <small>{g ? (g.score && r.winner ? D.won(r.winner) + " · " : "") + g.note : (m.playing ? "Started " : "Starts ") + D.day(r.event?.starts ?? r.end)}</small>
             </div>
           </div>
           <div className="between muted">
             <small>{D.money(r.volume)} Vol.</small>
-            <small>{r.event?.inGame ? (r.event.open ? "Trading stays open during the game" : "Trading ended with the game") : g ? "Trading ended when the game started" : "Trading ends when the game starts"}</small>
+            <small>{r.event?.inGame ? (r.event.open ? "Trading stays open during the game" : "Trading ended with the game") : g || m.playing ? "Trading ended when the game started" : "Trading ends when the game starts"}</small>
           </div>
           <div className="cryptoConsole gamePlot">
             <MarketPlot m={m} chart={r.chart} startPrice={null} tall />

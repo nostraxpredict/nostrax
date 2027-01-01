@@ -43,6 +43,7 @@ export async function pack(file: string, still: () => boolean = () => true): Pro
   }
   fs.renameSync(tmp, gz);
   fs.unlinkSync(file);
+  fs.rmSync(`${file}.state`, { force: true }); // saved state of the order book (clob/checkpoint.ts)
   return true;
 }
 /** Before a market is opened: its packed journal must be there again, otherwise it would start with an empty one. */

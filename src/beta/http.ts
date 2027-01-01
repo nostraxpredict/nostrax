@@ -1,4 +1,6 @@
 // Public web API of the beta. Everything money-related goes through the order service with the user's own signature; this layer only checks the login, limits request rates and formats answers. docs/BETA_API.md
+import { servePage } from './page.js';
+import type { SeoMarket } from './seo.js';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,21 +93,6 @@ const HTTP: Record<string, number> = {
   HALTED: 503,
   SETTLEMENT_UNAVAILABLE: 503,
 };
-const TYPES: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript',
-  '.mjs': 'text/javascript',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.ico': 'image/x-icon',
-  '.json': 'application/json',
-  '.woff2': 'font/woff2',
-  '.txt': 'text/plain',
-  '.map': 'application/json',
-};
 export class BetaHttp {
   readonly server: Server;
   private buckets = new Map<string, { t: number; ts: number }>();
@@ -178,7 +165,8 @@ export class BetaHttp {
       }, 15_000),
     );
     return new Promise((ok) =>
-      this.server.listen(this.c.port, this.c.host ?? '0.0.0.0', () =>
+      /* without a host: IPv6 and IPv4 (the page server reaches us over Railway's inner network), IPv4 alone where there is no IPv6 */
+      this.server.listen({ port: this.c.port, ...(this.c.host ? { host: this.c.host } : {}) }, () =>
         ok((this.server.address() as { port: number }).port),
       ),
     );
@@ -504,6 +492,7 @@ export class BetaHttp {
     if (gz) from.pipe(s);
     else from.pipe(createGzip()).pipe(s);
   }
+  private readonly seo = { site: process.env['SITE_URL'] ?? '', markets: () => this.shown() as readonly SeoMarket[] };
   private keyOf(round: string): string {
     return this.c.app.marketOf(round)?.key ?? '';
   }
@@ -554,6 +543,15 @@ export class BetaHttp {
         shares: dec(o.order.qty),
         remaining: dec(o.rem),
       })),
+      removed: app.svc.takenOut(a.address).map((o) => ({
+        hash: o.hash,
+        market: this.keyOf(o.marketId),
+        startS: app.rounds.get(o.marketId)?.startS ?? 0,
+        outcome: SIDES[o.order.outcome],
+        side: o.order.side === 0 ? 'BUY' : 'SELL',
+        price: Number(o.order.price) / 1e6,
+        remaining: dec(o.rem),
+      })),
     };
   }
   private async funds<T>(f: () => Promise<T>): Promise<T> {
@@ -591,7 +589,11 @@ export class BetaHttp {
       p = url.pathname,
       method = q.method ?? 'GET',
       ip = this.ip(q);
-    if (!p.startsWith('/api/')) return this.file(method, p, s);
+    if (!p.startsWith('/api/')) {
+      const no = servePage(this.c.webDir, method, p, s, this.seo);
+      if (no) throw new Bad(no, no === 400 ? 'BAD_REQUEST' : 'NOT_FOUND', no === 400 ? 'bad address' : 'not found');
+      return;
+    }
     this.take(`ip:${ip}`, 30, 120);
     const call: Call = { q, s, url, p, ip };
     if (method === 'GET') return /^\/api\/(me|funds)(\/|$)/.test(p) ? this.getPrivate(call) : this.getPublic(call);
@@ -1021,33 +1023,5 @@ export class BetaHttp {
       r.ok ? 200 : (HTTP[r.code] ?? 422),
       r.ok && 'rem' in r ? this.answer(r as never, String((b['order'] as { marketId?: unknown }).marketId)) : r,
     );
-  }
-  /** the web page (single-page app: unknown paths get index.html) */
-  private file(m: string, p: string, s: ServerResponse): void {
-    const root = this.c.webDir && fs.existsSync(this.c.webDir) ? path.resolve(this.c.webDir) : null;
-    if (!root || (m !== 'GET' && m !== 'HEAD')) throw new Bad(404, 'NOT_FOUND', 'not found');
-    let f: string;
-    try {
-      f = path.resolve(root, '.' + decodeURIComponent(p));
-    } catch {
-      throw new Bad(400, 'BAD_REQUEST', 'bad address');
-    }
-    if (f !== root && !f.startsWith(root + path.sep)) throw new Bad(404, 'NOT_FOUND', 'not found');
-    if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) {
-      if (path.extname(f)) throw new Bad(404, 'NOT_FOUND', 'not found');
-      f = path.join(root, 'index.html');
-      if (!fs.existsSync(f)) throw new Bad(404, 'NOT_FOUND', 'not found');
-    }
-    s.writeHead(200, {
-      'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream',
-      'cache-control': /[.-][A-Za-z0-9_-]{8,}\.(js|css|woff2|png|svg|webp)$/.test(f)
-        ? 'public, max-age=31536000, immutable'
-        : 'no-cache',
-    });
-    if (m === 'HEAD') {
-      s.end();
-      return;
-    }
-    fs.createReadStream(f).pipe(s);
   }
 }

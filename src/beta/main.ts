@@ -32,6 +32,7 @@ import { RequestScheduler } from '../provider/scheduler.js';
 import { Onboarder } from './onboard.js';
 import { Funds } from './funds.js';
 import { LocalLogin } from './localLogin.js';
+import { findLinks } from './links.js';
 import { TokenVerifier, type Issuer } from './auth.js';
 import { BetaHttp } from './http.js';
 const need = (k: string): string => {
@@ -83,6 +84,13 @@ if (opt('CREATE_DATABASE', '') === '1') {
   }
   await c.end();
 }
+/** how long each part of the start took: the pause of an update is this, plus the change of the container */
+const laps: string[] = [];
+let lapAt = Date.now();
+const lap = (name: string) => {
+  laps.push(`${name}=${Date.now() - lapAt}ms`);
+  lapAt = Date.now();
+};
 // another copy may still be finishing (new version being installed): wait for it, never run two
 let lock = null;
 for (let i = 0; i < 90 && !lock; i++) {
@@ -100,10 +108,12 @@ if (!lock) {
   console.error('another copy is running');
   process.exit(3);
 }
+lap('lock');
 const store = RegistryStore.connect(dbUrl);
 await store.migrate();
 const db = new BetaDb(store.pool);
 await db.migrate();
+lap('database');
 const journalDir = opt('JOURNAL_DIR', '/data/journals');
 fs.mkdirSync(journalDir, { recursive: true });
 // public connection first, the provider with a key (PM_RPC_URL) as backup; RPC_MAIN=off uses only the provider
@@ -186,6 +196,7 @@ try {
 } catch (e) {
   log('warn', `empty accounts not checked: ${redact(e).slice(0, 160)}`);
 }
+lap('accounts');
 const seed = need('BETA_BOT_SEED');
 delete process.env['BETA_BOT_SEED']; // sports and politics: Predict.fun is only read (one shared, slow request queue); nothing is ever sent there
 const ingame = Math.min(2, Number(opt('INGAME', '0')));
@@ -291,6 +302,7 @@ if (groups.length) {
     await desk.load();
   }
 }
+lap('events');
 const bots = markets.map((m) => ({
   market: m,
   id: m.key === 'btc-sol' ? 'market-maker' : `market-maker-${m.key}`,
@@ -311,6 +323,7 @@ log(
   'info',
   `started: ${JSON.stringify(await app.start([...bots, ...eventBots].map((b) => ({ id: b.id, address: b.address, tradingKey: b.key.publicKey }))))}`,
 );
+lap('orders and balances');
 desk?.start();
 /* how much the prices moved in the last hours (1-hour rounds) or days (1-day rounds), read again every five minutes */
 const moved = new Map<Feed, { at: number; closes: number[] }>(),
@@ -537,6 +550,15 @@ const http = new BetaHttp({
   },
 });
 log('info', `web address ready on port ${await http.listen()}`);
+lap('rest');
+log('info', `start took ${Math.round(process.uptime() * 1000)}ms: ${laps.join(' ')} ${app.laps.join(' ')}`);
+/* trades that were settled while the server was away: their transaction is looked up in the events of the contract */
+const links = () =>
+  void findLinks(db, server, world.contract)
+    .then((n) => n && log('info', `${n} transaction(s) of earlier trades found`))
+    .catch((e) => log('warn', `transactions of earlier trades not read: ${redact(e).slice(0, 160)}`));
+setTimeout(links, 15_000);
+setInterval(links, 120_000);
 /* the journals of finished markets are compressed (also those of earlier contracts next to this folder); a nearly full disk is an alarm */
 let packing = false;
 const pack = async () => {

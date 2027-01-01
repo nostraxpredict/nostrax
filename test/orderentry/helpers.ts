@@ -206,6 +206,7 @@ export function mkService(
   over: {
     takerHoldMs?: (m: string) => number;
     sleep?: (ms: number) => Promise<void>;
+    dropOnRestart?: (accountId: string) => boolean;
     minOrderValue?: bigint;
     admission?: Partial<AdmissionCfg>;
     ratePerSec?: number;
@@ -217,6 +218,8 @@ export function mkService(
     provisional?: import('../../src/prov/ledger.js').ProvCfg | true;
     /** Phase 4.4: persist engine journals here and/or share the clock, chain and durable settlement table with an earlier instance (restart tests) */
     journalDir?: string;
+    /** force every entry to the disk, as in production */
+    journalFsync?: boolean;
     shared?: { clock: Clock; chain: FakeChain; settle: FakeSettlement };
     locks?: import('../../src/orderentry/service.js').LockStore;
   } = {},
@@ -246,6 +249,7 @@ export function mkService(
     ...(over.locks ? { locks: over.locks } : {}),
     ...(over.takerHoldMs ? { takerHoldMs: over.takerHoldMs } : {}),
     ...(over.sleep ? { sleep: over.sleep } : {}),
+    ...(over.dropOnRestart ? { dropOnRestart: over.dropOnRestart } : {}),
     ...(over.wallet ? { reservations: reservations, maxOpenWalletOrders: over.maxOpenWalletOrders ?? 40 } : {}),
   });
   settle.svc = svc;
@@ -272,7 +276,9 @@ export function mkService(
       cutoffS: clock.s + 3600,
       takerFeeBps: over.fees?.taker ?? 0,
       makerFeeBps: over.fees?.maker ?? 0,
-      ...(over.journalDir ? { journalPath: `${over.journalDir}/${id.slice(0, 12)}.jsonl`, journalNoFsync: true } : {}),
+      ...(over.journalDir
+        ? { journalPath: `${over.journalDir}/${id.slice(0, 12)}.jsonl`, journalNoFsync: !over.journalFsync }
+        : {}),
       ...x,
     };
     svc.addMarket(cfg);

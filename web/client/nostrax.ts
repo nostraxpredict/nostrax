@@ -401,6 +401,7 @@ export class Nostrax {
             await new Promise((z) => setTimeout(z, 3000));
             continue;
           }
+          if (!r.ok) throw new Error('the server is away'); // a short update: tried again below
           const rd = r.body!.getReader(),
             d = new TextDecoder();
           let buf = '';

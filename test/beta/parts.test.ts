@@ -74,6 +74,15 @@ describe('fair price', () => {
     }
     expect(v.sigma).toBeGreaterThan(0.6e-5);
     expect(v.sigma).toBeLessThan(1.4e-5);
+    // after a restart: learned from the stored closing prices, the same size as learned live
+    const w = RelVol.from(
+      (t) => (t % 7 === 0 ? undefined : 1 + 2e-5 * Math.sqrt(10) * (Math.floor(t / 10) % 2)),
+      10_000,
+    );
+    expect(w.ready).toBe(true);
+    expect(w.sigma).toBeGreaterThan(1e-5);
+    expect(w.sigma).toBeLessThan(3e-5);
+    expect(RelVol.from(() => undefined, 10_000).ready).toBe(false);
     const z = new RelVol();
     for (let t = 0; t < 100; t++) z.update(t, 0);
     expect(z.sigma).toBe(z.floor);

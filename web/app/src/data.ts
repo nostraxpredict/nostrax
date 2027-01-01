@@ -172,6 +172,8 @@ export type Profile = {
   held: Held[];
   stats: Stats | null;
   openOrders: Order[];
+  /** orders the server took out because the money or shares for them were gone */
+  removed: Order[];
   history: PastTrade[];
   results: Result[];
 };
@@ -182,6 +184,7 @@ const emptyProfile: Profile = {
   held: [],
   stats: null,
   openOrders: [],
+  removed: [],
   history: [],
   results: [],
 };
@@ -481,20 +484,20 @@ async function loadMe() {
       NO: n(p.shares.NO),
       avg: p.avg,
     })),
-    openOrders: (me.orders ?? []).map(
-      (o: { hash: string; roundId: string; market: string; startS: number; outcome: Coin; side: string; price: number; remaining: string }) => ({
-        id: o.hash,
-        roundId: o.roundId,
-        market: o.market,
-        start: o.startS * 1000,
-        coin: o.outcome,
-        side: o.side === "SELL" ? "Sell" : "Buy",
-        price: o.price,
-        shares: n(o.remaining),
-      }),
-    ),
+    openOrders: (me.orders ?? []).map(orderOf),
+    removed: (me.removed ?? []).map(orderOf),
   };
 }
+const orderOf = (o: { hash: string; roundId?: string; market: string; startS: number; outcome: Coin; side: string; price: number; remaining: string }): Order => ({
+  id: o.hash,
+  roundId: o.roundId ?? "",
+  market: o.market,
+  start: o.startS * 1000,
+  coin: o.outcome,
+  side: o.side === "SELL" ? "Sell" : "Buy",
+  price: o.price,
+  shares: n(o.remaining),
+});
 async function loadHistory() {
   if (account !== "ready") return;
   const who = auth.userId;
@@ -619,7 +622,7 @@ const meSoon = soon(loadMe, 250),
   marketSoon = soon(loadMarket, 100),
   pastSoon = soon(loadPast, 300);
 let lost: ReturnType<typeof setTimeout> | undefined;
-const pausedText = "Short update in progress. Trading resumes shortly. Your balance is safe.";
+const pausedText = "Updating. Your orders and your balance are safe. Trading resumes in a moment.";
 async function finished(roundId: string) {
   await Promise.all([loadPast(), isEvent() ? loadMarket() : null]);
   if (account !== "ready") return;
@@ -707,6 +710,13 @@ export function begin() {
       const wanted = pageNow() === "Market" && markets.find((m) => pathOf(m.key) === pathNow());
       if (pageNow() === "Sports") showGame();
       if (wanted) show(wanted); // a sports or politics address is only known now
+      else if (pageNow() === "Market" && markets.length) {
+        // an old link or a wrong address: the home page, with a word why
+        const over = /^\/(sports|politics)-/.test(pathNow());
+        history.replaceState(null, "", "/");
+        dispatchEvent(new PopStateEvent("popstate"));
+        note = over ? "This market is over. Here are the open ones." : "This page does not exist. Here are the open markets.";
+      }
       closeLead = c.closeLeadS * 1000;
       if (isHome()) cardsSoon();
       redraw();
@@ -797,6 +807,7 @@ const texts: Record<string, string> = {
   RATE_LIMITED: "Too many requests. Please wait a moment.",
   CONGESTED: "Very busy right now. Please try again in a moment.",
   HALTED: pausedText,
+  ACCOUNT_NOT_SYNCED: "Your last trade is being confirmed on Stellar. Please try again in a few seconds.",
   UNAUTHENTICATED: "Please log in again.",
   BAD_ANSWER: pausedText,
 };
@@ -987,7 +998,7 @@ export const readyStep = steps[2]!;
 // ---- pages, each with its own address
 const pages = { "/": "Markets", "/crypto": "Crypto", "/sports": "Sports", "/nba": "Sports", "/politics": "Politics", "/watchlist": "Watchlist", "/portfolio": "Portfolio", "/leaderboard": "Leaderboard" } as const;
 export type PageName = (typeof pages)[keyof typeof pages] | "Market";
-const homeTitle = document.title;
+const homeTitle = "Nostrax • Prediction markets on Stellar";
 const pageNow = (): PageName => pages[pathNow() as keyof typeof pages] ?? "Market";
 const isAccount = (p: PageName) => p === "Portfolio" || p === "Leaderboard";
 /** where the back button of the portfolio and the leaderboard leads */

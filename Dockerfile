@@ -22,5 +22,6 @@ COPY src ./src
 COPY scripts ./scripts
 COPY deploy/local ./deploy/local
 COPY --from=page /app/web/dist ./web/dist
+RUN node scripts/server-build.mjs build scripts/local-start.ts
 EXPOSE 8080
 CMD ["sh", "deploy/local/start.sh"]

@@ -79,6 +79,19 @@ interface Acct {
   key?: string;
 }
 
+/** everything an engine knows, for a saved state (checkpoint.ts); `orders` in the order of arrival */
+export interface EngineState {
+  orders: { hash: string; signed: SignedOrder; rem: bigint; seq: number; tif: Tif; feePaid: bigint }[];
+  seen: [string, number][];
+  seenPrunedAt: number;
+  accts: [string, Acct][];
+  minNonce: [string, bigint][];
+  seq: number;
+  fillSeq: number;
+  closed: boolean;
+  now: number;
+  feePool: bigint;
+}
 export const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const unify = (o: Order): { side: 'bid' | 'ask'; price: bigint } =>
@@ -120,6 +133,44 @@ export class Engine {
   feePool = 0n;
   constructor(readonly cfg: EngineCfg) {}
 
+  dump(): EngineState {
+    return {
+      orders: [...this.orders.values()].map((r) => ({
+        hash: r.hash,
+        signed: r.signed,
+        rem: r.rem,
+        seq: r.seq,
+        tif: r.tif,
+        feePaid: r.feePaid,
+      })),
+      seen: [...this.seen],
+      seenPrunedAt: this.seenPrunedAt,
+      accts: [...this.accts],
+      minNonce: [...this.minNonce],
+      seq: this.seq,
+      fillSeq: this.fillSeq,
+      closed: this.closed,
+      now: this.now,
+      feePool: this.feePool,
+    };
+  }
+  static restore(cfg: EngineCfg, s: EngineState): Engine {
+    const e = new Engine(cfg);
+    for (const r of s.orders) {
+      const u = unify(r.signed.order);
+      e.insert({ ...r, side: u.side, uPrice: u.price });
+    }
+    for (const [h, x] of s.seen) e.seen.set(h, x);
+    for (const [m, a] of s.accts) e.accts.set(m, a);
+    for (const [m, n] of s.minNonce) e.minNonce.set(m, n);
+    e.seenPrunedAt = s.seenPrunedAt;
+    e.seq = s.seq;
+    e.fillSeq = s.fillSeq;
+    e.closed = s.closed;
+    e.now = s.now;
+    e.feePool = s.feePool;
+    return e;
+  }
   private group(m: string): string {
     return this.cfg.groupOf?.(m) ?? m;
   }
@@ -160,6 +211,13 @@ export class Engine {
     return { cash, sh };
   }
 
+  /** a SYNC with these values would change nothing: the same key, money and shares, and every waiting order is covered */
+  upToDate(maker: string, key: string, balance: bigint, sh0: bigint, sh1: bigint): boolean {
+    const a = this.accts.get(maker);
+    if (!a || a.key !== key || a.balance !== balance || a.shares[0] !== sh0 || a.shares[1] !== sh1) return false;
+    const v = this.available(maker);
+    return v.cash >= 0n && v.sh[0] >= 0n && v.sh[1] >= 0n;
+  }
   // ---------- book helpers ----------
   private book(side: 'bid' | 'ask') {
     return side === 'bid' ? this.bids : this.asks;
@@ -600,6 +658,11 @@ export class Engine {
   account(maker: string): { balance: bigint; shares: [bigint, bigint] } | undefined {
     const a = this.accts.get(maker);
     return a ? { balance: a.balance, shares: [a.shares[0], a.shares[1]] } : undefined;
+  }
+  /** What one resting order holds back: cash (with the fee it may still owe) for a buy, shares for a sale. */
+  held(hash: string): { cash: bigint; sh: bigint } | null {
+    const r = this.orders.get(hash);
+    return r ? this.reserve(r) : null;
   }
   openOrders(maker: string): { hash: string; order: Order; rem: bigint; seq: number; feePaid: bigint }[] {
     const out = [];

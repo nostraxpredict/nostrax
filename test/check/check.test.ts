@@ -23,7 +23,6 @@ function honest() {
     gw = Gateway.open(
       file,
       { domain: D, marketId: MARKET, takerFeeBps: 200, makerFeeBps: 0, cutoff: END, softCloseS: 60 },
-      undefined,
       { noFsync: true },
     );
   let nonce = 1n,

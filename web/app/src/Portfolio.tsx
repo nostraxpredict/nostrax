@@ -325,6 +325,7 @@ export function Portfolio({ d, sell, rename }: { d: D.Demo; sell: (q: { market: 
         </>
       )}
       {tab === "Open orders" && (
+        <>
         <Table heads={["Market", "Side", "Price", "Total", ""]} empty="No open orders">
           {d.orders.map((o) => (
             <tr key={o.id}>
@@ -342,6 +343,22 @@ export function Portfolio({ d, sell, rename }: { d: D.Demo; sell: (q: { market: 
             </tr>
           ))}
         </Table>
+        {p.removed.length > 0 && (
+          <>
+            <p className="gold">These orders were taken out because the money or shares for them were no longer there.</p>
+            <Table heads={["Market", "Side", "Price", "Total"]} empty="">
+              {p.removed.map((o) => (
+                <tr key={o.id}>
+                  <Market market={o.market} coin={o.coin} start={o.start} note={D.count(o.shares) + " shares"} />
+                  <td>{o.side}</td>
+                  <td>{D.cents(o.price)}</td>
+                  <td>{D.money(o.price * o.shares)}</td>
+                </tr>
+              ))}
+            </Table>
+          </>
+        )}
+        </>
       )}
       {tab === "Activity" && (
         <Table heads={["Market", "Side", "Price", "Total", "Stellar"]} empty="No trades yet">
